@@ -1,0 +1,424 @@
+import {
+    AlignLeft,
+    ArrowDownToLine,
+    BellRing,
+    Box,
+    ChevronDownSquare,
+    GalleryHorizontal,
+    Grid2x2,
+    Heading,
+    Image as ImageIcon,
+    Inbox,
+    Layers,
+    LayoutList,
+    Maximize2,
+    Menu as MenuIcon,
+    MousePointerClick,
+    PanelBottom,
+    PanelTop,
+    Sparkles,
+    SquareStack,
+    Tag,
+    TextCursorInput,
+    ToggleRight,
+    Type,
+    Vibrate,
+    Wand2
+} from "lucide-react"
+import {
+    HorizontalScrollerDemo,
+    LazyContainerDemo,
+    NestedViewSwitcherDemo,
+    ScrollSentryDemo,
+    VirtualGridDemo
+} from "./demos/containers_demos"
+import {
+    ButtonDemo,
+    ChoicePillsDemo,
+    HapticContainerDemo,
+    MenuDemo,
+    SelectDemo,
+    SwitchDemo,
+    TextFieldDemo
+} from "./demos/controls_demos"
+import {
+    ActionSheetDemo,
+    AlertDemo,
+    ContextMenuDemo,
+    FullscreenSheetDemo,
+    ModalDemo,
+    PopoverDemo,
+    TransitionDemo
+} from "./demos/overlays_demos"
+import {
+    AnimatedGlowTextDemo,
+    BadgeDemo,
+    CardDemo,
+    EmptyStateDemo,
+    ImageDemo,
+    ListRowDemo,
+    SectionHeaderDemo,
+    TextDemo
+} from "./demos/views_demos"
+
+import type { ReactNode } from "react"
+import type { LucideIcon } from "lucide-react"
+import type { ShowcaseCatalogTabId } from "@/core/controllers"
+
+export type ShowcaseDemoLayout = "canvas" | "viewport"
+
+export interface ShowcaseDemoEntry {
+    id: string
+    tab: ShowcaseCatalogTabId
+    group: string
+    title: string
+    summary: string
+    tag?: string
+    layout: ShowcaseDemoLayout
+    icon: LucideIcon
+    render: () => ReactNode
+}
+
+export interface ShowcaseCatalogTabMeta {
+    tab: ShowcaseCatalogTabId
+    eyebrow: string
+    title: string
+    description: string
+}
+
+export const CATALOG_TAB_META: Record<ShowcaseCatalogTabId, ShowcaseCatalogTabMeta> = {
+    overlays: {
+        tab: "overlays",
+        eyebrow: "PRESENTATION LAYER",
+        title: "Overlays & Sheets",
+        description: "Dialogs, bottom sheets, context menus, anchored popovers, and hardware transitions."
+    },
+    controls: {
+        tab: "controls",
+        eyebrow: "INTERACTIVE CONTROLS",
+        title: "Controls & Feedback",
+        description: "Buttons, native switches, text inputs, pickers, menus, and tactile haptic surfaces."
+    },
+    views: {
+        tab: "views",
+        eyebrow: "VIEWS & CONTAINERS",
+        title: "Views, Lists & Observers",
+        description: "Typography, media surfaces, cards, virtualized grids, lazy hydration, and scroll observers."
+    }
+}
+
+export const SHOWCASE_DEMOS: readonly ShowcaseDemoEntry[] = [
+    // Overlays & Presentation (7)
+    {
+        id: "alert",
+        tab: "overlays",
+        group: "Dialogs & Sheets",
+        title: "Alert",
+        summary: "Modal confirmation, text input prompt with validation, and multi-action dialogs.",
+        tag: "DIALOG",
+        layout: "canvas",
+        icon: BellRing,
+        render: () => <AlertDemo />
+    },
+    {
+        id: "action-sheet",
+        tab: "overlays",
+        group: "Dialogs & Sheets",
+        title: "ActionSheet",
+        summary: "Bottom-anchored action list with grabber, destructive rows, and stay-open state updates.",
+        tag: "SHEET",
+        layout: "canvas",
+        icon: PanelBottom,
+        render: () => <ActionSheetDemo />
+    },
+    {
+        id: "modal",
+        tab: "overlays",
+        group: "Dialogs & Sheets",
+        title: "Modal",
+        summary: "Centered dialog primitive with dimmed scrim, Escape key, and configurable backdrop close.",
+        layout: "canvas",
+        icon: Layers,
+        render: () => <ModalDemo />
+    },
+    {
+        id: "fullscreen-sheet",
+        tab: "overlays",
+        group: "Dialogs & Sheets",
+        title: "FullscreenSheet",
+        summary: "Full-viewport sheet presentation with nested Alert and ActionSheet z-index stack verification.",
+        tag: "STACK",
+        layout: "canvas",
+        icon: Maximize2,
+        render: () => <FullscreenSheetDemo />
+    },
+    {
+        id: "context-menu",
+        tab: "overlays",
+        group: "Anchored & Motion",
+        title: "ContextMenu",
+        summary: "Right-click on desktop or long-press on touch/iOS with tap coexistence and viewport clamping.",
+        tag: "GESTURE",
+        layout: "canvas",
+        icon: MousePointerClick,
+        render: () => <ContextMenuDemo />
+    },
+    {
+        id: "popover",
+        tab: "overlays",
+        group: "Anchored & Motion",
+        title: "Popover",
+        summary: "Anchored overlay relative to trigger with Escape and outside-pointer dismissal.",
+        layout: "canvas",
+        icon: PanelTop,
+        render: () => <PopoverDemo />
+    },
+    {
+        id: "transition",
+        tab: "overlays",
+        group: "Anchored & Motion",
+        title: "Transition",
+        summary: "Standalone GPU enter/exit transition primitive with clean DOM unmount on exit.",
+        tag: "MOTION",
+        layout: "canvas",
+        icon: Wand2,
+        render: () => <TransitionDemo />
+    },
+
+    // Controls & Feedback (7)
+    {
+        id: "button",
+        tab: "controls",
+        group: "Actions & Inputs",
+        title: "Button",
+        summary: "Five semantic variants, four sizes, rounded or pill shapes, and haptic press states.",
+        layout: "canvas",
+        icon: MousePointerClick,
+        render: () => <ButtonDemo />
+    },
+    {
+        id: "switch",
+        tab: "controls",
+        group: "Actions & Inputs",
+        title: "Switch",
+        summary: "iOS-style native switch with controlled, uncontrolled, and disabled states.",
+        tag: "NATIVE",
+        layout: "canvas",
+        icon: ToggleRight,
+        render: () => <SwitchDemo />
+    },
+    {
+        id: "text-field",
+        tab: "controls",
+        group: "Actions & Inputs",
+        title: "TextField",
+        summary: "Controlled field and pill search inputs with clear action, submit trigger, and Enter handling.",
+        layout: "canvas",
+        icon: TextCursorInput,
+        render: () => <TextFieldDemo />
+    },
+    {
+        id: "select",
+        tab: "controls",
+        group: "Selection & Menus",
+        title: "Select",
+        summary: "Pull-down option picker composed from Button, Popover, and Menu with top/bottom placement.",
+        layout: "canvas",
+        icon: ChevronDownSquare,
+        render: () => <SelectDemo />
+    },
+    {
+        id: "choice-pills",
+        tab: "controls",
+        group: "Selection & Menus",
+        title: "ChoicePills",
+        summary: "Toggleable single-selection pill strip where tapping the active item clears selection.",
+        layout: "canvas",
+        icon: Tag,
+        render: () => <ChoicePillsDemo />
+    },
+    {
+        id: "menu",
+        tab: "controls",
+        group: "Selection & Menus",
+        title: "Menu",
+        summary: "Standalone elevated menu with sections, badges, selection highlight, and destructive rows.",
+        layout: "canvas",
+        icon: MenuIcon,
+        render: () => <MenuDemo />
+    },
+    {
+        id: "haptic-container",
+        tab: "controls",
+        group: "Feedback",
+        title: "HapticContainer",
+        summary: "Wraps interactive surfaces to emit iOS native switch haptics or vibration feedback.",
+        tag: "HAPTIC",
+        layout: "canvas",
+        icon: Vibrate,
+        render: () => <HapticContainerDemo />
+    },
+
+    // Views, Containers & Observers (13)
+    {
+        id: "text",
+        tab: "views",
+        group: "Typography & Metadata",
+        title: "Text",
+        summary: "Complete monochrome typographic scale with tone, weight, and monospace options.",
+        layout: "canvas",
+        icon: Type,
+        render: () => <TextDemo />
+    },
+    {
+        id: "badge",
+        tab: "views",
+        group: "Typography & Metadata",
+        title: "Badge",
+        summary: "Compact solid, subtle, and overlay badges in pill or rounded shapes.",
+        layout: "canvas",
+        icon: Tag,
+        render: () => <BadgeDemo />
+    },
+    {
+        id: "animated-glow-text",
+        tab: "views",
+        group: "Typography & Metadata",
+        title: "AnimatedGlowText",
+        summary: "Shimmering monochrome sweep typography for active sync and loading labels.",
+        layout: "canvas",
+        icon: Sparkles,
+        render: () => <AnimatedGlowTextDemo />
+    },
+    {
+        id: "section-header",
+        tab: "views",
+        group: "Typography & Metadata",
+        title: "SectionHeader",
+        summary: "Structured section heading with optional item count and trailing action button.",
+        layout: "canvas",
+        icon: Heading,
+        render: () => <SectionHeaderDemo />
+    },
+    {
+        id: "image",
+        tab: "views",
+        group: "Media & Lists",
+        title: "Image",
+        summary: "Deterministic SVG fallback cover generation and broken remote URL recovery.",
+        layout: "canvas",
+        icon: ImageIcon,
+        render: () => <ImageDemo />
+    },
+    {
+        id: "card",
+        tab: "views",
+        group: "Media & Lists",
+        title: "Card & CardSkeleton",
+        summary: "Poster, square, video, dashed slot cards with ContextMenu and zero-CLS skeletons.",
+        layout: "canvas",
+        icon: SquareStack,
+        render: () => <CardDemo />
+    },
+    {
+        id: "list-row",
+        tab: "views",
+        group: "Media & Lists",
+        title: "ListRow & ListRowSkeleton",
+        summary: "Plain and filled rows in sm/md sizes with thumbnails, trailing actions, and skeletons.",
+        layout: "canvas",
+        icon: LayoutList,
+        render: () => <ListRowDemo />
+    },
+    {
+        id: "empty-state",
+        tab: "views",
+        group: "Media & Lists",
+        title: "EmptyState",
+        summary: "Content-unavailable view modeled after UIContentUnavailableView in full and inline sizes.",
+        layout: "canvas",
+        icon: Inbox,
+        render: () => <EmptyStateDemo />
+    },
+    {
+        id: "horizontal-scroller",
+        tab: "views",
+        group: "Layout & Virtualization",
+        title: "HorizontalScroller",
+        summary: "Touch-isolated horizontal rail preventing swipe gestures from switching root pages.",
+        tag: "GESTURE",
+        layout: "canvas",
+        icon: GalleryHorizontal,
+        render: () => <HorizontalScrollerDemo />
+    },
+    {
+        id: "nested-view-switcher",
+        tab: "views",
+        group: "Layout & Virtualization",
+        title: "ViewSwitcher (Nested)",
+        summary: "Embedded top-floating ViewSwitcher verifying swipe mutual exclusion and dual toolbars.",
+        tag: "NESTED",
+        layout: "canvas",
+        icon: AlignLeft,
+        render: () => <NestedViewSwitcherDemo />
+    },
+    {
+        id: "virtual-grid",
+        tab: "views",
+        group: "Layout & Virtualization",
+        title: "VirtualGrid",
+        summary: "Full-height windowed grid rendering 240 items with O(1) index jump controls.",
+        tag: "VIEWPORT",
+        layout: "viewport",
+        icon: Grid2x2,
+        render: () => <VirtualGridDemo />
+    },
+    {
+        id: "lazy-container",
+        tab: "views",
+        group: "Observers",
+        title: "LazyContainer",
+        summary: "Shared IntersectionObserver hydrating visible rows and reverting offscreen rows to skeletons.",
+        tag: "VIEWPORT",
+        layout: "viewport",
+        icon: Box,
+        render: () => <LazyContainerDemo />
+    },
+    {
+        id: "scroll-sentry",
+        tab: "views",
+        group: "Observers",
+        title: "ScrollSentry",
+        summary: "Edge-triggered sentinel appending stream items as you reach the bottom of the viewport.",
+        tag: "VIEWPORT",
+        layout: "viewport",
+        icon: ArrowDownToLine,
+        render: () => <ScrollSentryDemo />
+    }
+]
+
+export function get_tab_demos(tab: ShowcaseCatalogTabId): ShowcaseDemoEntry[] {
+    return SHOWCASE_DEMOS.filter((entry) => entry.tab === tab)
+}
+
+export function find_demo_by_id(demo_id: string | null): ShowcaseDemoEntry | null {
+    if (!demo_id) return null
+    return SHOWCASE_DEMOS.find((entry) => entry.id === demo_id) ?? null
+}
+
+export function group_demos(entries: readonly ShowcaseDemoEntry[]): { group: string; items: ShowcaseDemoEntry[] }[] {
+    const groups: { group: string; items: ShowcaseDemoEntry[] }[] = []
+    for (const entry of entries) {
+        const existing = groups.find((bucket) => bucket.group === entry.group)
+        if (existing) {
+            existing.items.push(entry)
+        } else {
+            groups.push({ group: entry.group, items: [entry] })
+        }
+    }
+    return groups
+}
+
+export function get_tab_demo_count(tab: ShowcaseCatalogTabId): number {
+    return SHOWCASE_DEMOS.filter((entry) => entry.tab === tab).length
+}
