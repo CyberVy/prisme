@@ -50,7 +50,7 @@ npx prisme attach ../my-existing-project
 npm run attach -- ../my-existing-project
 ```
 
-The `attach` command copies `frontend/`, `src-tauri/`, `public/`, `scripts/`, `cli/debug/`, and frontend tooling configs, keeps your existing `src/` untouched, excludes client/tooling paths (`frontend`, `src-tauri`, `cli`, `vite.config.ts`, etc.) from your existing root `tsconfig.json` (isolating `@/` via `frontend/tsconfig.json`), and merges missing client scripts and dependencies into `package.json`.
+The `attach` command copies `frontend/`, `src-tauri/`, `public/`, `scripts/`, `cli/debug/`, and frontend tooling configs, incrementally merges shared `.github/` workflows/actions (preserving existing host files unless `--force` is set), keeps your existing `src/` untouched, excludes client/tooling paths (`frontend`, `src-tauri`, `cli`, `vite.config.ts`, etc.) from your existing root `tsconfig.json` (isolating `@/` via `frontend/tsconfig.json`), and merges missing client scripts and dependencies into `package.json`.
 
 ## Getting Started (Developing Prisme)
 
