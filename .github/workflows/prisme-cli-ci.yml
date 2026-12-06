@@ -1,0 +1,80 @@
+name: Prisme CLI CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  cli-smoke-test:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.repository.private == false ||
+      vars.ENABLE_CI == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup frontend
+        uses: ./.github/actions/setup-frontend
+
+      - name: Build CLI
+        run: npm run build:cli
+
+      - name: Smoke test create and attach
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          CREATE_DIR="$RUNNER_TEMP/smoke-create-app"
+          rm -rf "$CREATE_DIR"
+          node cli/dist/index.js create "$CREATE_DIR" --yes --no-git --no-install
+          test -f "$CREATE_DIR/.github/workflows/frontend-ci.yml"
+          test -f "$CREATE_DIR/.github/workflows/native-ci.yml"
+          test -f "$CREATE_DIR/.github/actions/setup-tauri/action.yml"
+          test ! -e "$CREATE_DIR/.github/workflows/prisme-cli-ci.yml"
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$CREATE_DIR/node_modules"
+          (cd "$CREATE_DIR" && npm run check && npm run format:check && npm run build)
+
+          ATTACH_DIR="$RUNNER_TEMP/smoke-attach-app"
+          rm -rf "$ATTACH_DIR"
+          mkdir -p "$ATTACH_DIR/src" "$ATTACH_DIR/.github/workflows"
+          cat <<'EOF' > "$ATTACH_DIR/package.json"
+          {
+            "name": "smoke-attach-app",
+            "version": "0.1.0",
+            "private": true,
+            "type": "module",
+            "scripts": {
+              "existing": "echo existing"
+            }
+          }
+          EOF
+          cat <<'EOF' > "$ATTACH_DIR/src/index.ts"
+          export const greeting: string = "hello"
+          EOF
+          cat <<'EOF' > "$ATTACH_DIR/.github/workflows/host-custom.yml"
+          name: Host Custom
+          EOF
+          cat <<'EOF' > "$ATTACH_DIR/.github/workflows/frontend-ci.yml"
+          name: Existing Host Frontend CI
+          EOF
+
+          node cli/dist/index.js attach "$ATTACH_DIR" --yes --no-install
+          test -f "$ATTACH_DIR/.github/workflows/host-custom.yml"
+          grep -q "Existing Host Frontend CI" "$ATTACH_DIR/.github/workflows/frontend-ci.yml"
+          test -f "$ATTACH_DIR/.github/workflows/native-ci.yml"
+          test -f "$ATTACH_DIR/.github/actions/setup-tauri/action.yml"
+          test ! -e "$ATTACH_DIR/.github/workflows/prisme-cli-ci.yml"
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$ATTACH_DIR/node_modules"
+          (cd "$ATTACH_DIR" && npm run check && npm run build)

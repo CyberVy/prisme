@@ -337,12 +337,8 @@ var ATTACH_COPY_FILES = [
   ".oxfmtrc.json"
 ];
 var ATTACH_OPTIONAL_FILES = ["Cargo.toml", "AGENTS.md"];
-var ATTACH_GITIGNORE_ENTRIES = [
-  "/dist/",
-  "/target/",
-  "/.debug",
-  "*.tsbuildinfo"
-];
+var ATTACH_GITIGNORE_ENTRIES = ["/dist/", "/target/", "/.debug", "*.tsbuildinfo"];
+var IGNORED_RELATIVE_PATTERNS = [/^\.github\/workflows\/prisme-[^/]+\.ya?ml$/];
 function create_copy_filter(base_root, ignored_exact_or_dir) {
   return (src) => {
     const file_name = path.basename(src);
@@ -352,6 +348,9 @@ function create_copy_filter(base_root, ignored_exact_or_dir) {
     const segments = relative.split(path.sep);
     if (segments.some((seg) => IGNORED_DIR_NAMES.has(seg))) return false;
     const normalized_relative = segments.join("/");
+    if (IGNORED_RELATIVE_PATTERNS.some((pattern) => pattern.test(normalized_relative))) {
+      return false;
+    }
     return !ignored_exact_or_dir.some((ignored) => {
       return normalized_relative === ignored || normalized_relative.startsWith(ignored + "/");
     });
@@ -595,6 +594,31 @@ function merge_attach_gitignore(dest_path) {
 ${missing_lines.join("\n")}
 `, "utf-8");
 }
+function merge_attach_github(dest_path, filter, force) {
+  const src_github_dir = path.join(source_root, ".github");
+  if (!fs.existsSync(src_github_dir)) return [];
+  const dest_github_dir = path.join(dest_path, ".github");
+  const preserved_files = [];
+  const walk = (src, dest) => {
+    if (!filter(src)) return;
+    const stat = fs.statSync(src);
+    if (stat.isDirectory()) {
+      fs.mkdirSync(dest, { recursive: true });
+      for (const entry of fs.readdirSync(src)) {
+        walk(path.join(src, entry), path.join(dest, entry));
+      }
+      return;
+    }
+    if (fs.existsSync(dest) && !force) {
+      preserved_files.push(path.relative(dest_path, dest).split(path.sep).join("/"));
+      return;
+    }
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(src, dest);
+  };
+  walk(src_github_dir, dest_github_dir);
+  return preserved_files;
+}
 async function handle_create_project(ctx) {
   const is_interactive = Boolean(stdin.isTTY && !ctx.options.yes);
   const rl = is_interactive ? readline.createInterface({ input: stdin, output: stdout }) : null;
@@ -799,9 +823,16 @@ async function handle_attach_project(ctx) {
     }
     console.log("[prisme] Configuring client metadata & merging config files...");
     configure_client_metadata(dest_path, metadata);
+    const preserved_github_files = merge_attach_github(dest_path, filter, force);
     const preserved_scripts = merge_attach_package_json(dest_path, metadata);
     merge_attach_tsconfig(dest_path);
     merge_attach_gitignore(dest_path);
+    if (preserved_github_files.length > 0) {
+      console.log("[prisme] Preserved existing .github files (use --force to overwrite):");
+      for (const item of preserved_github_files) {
+        console.log(`  * ${item}`);
+      }
+    }
     if (preserved_scripts.length > 0) {
       console.log("[prisme] Preserved existing package.json scripts:");
       for (const item of preserved_scripts) {
