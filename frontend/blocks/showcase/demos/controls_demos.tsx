@@ -325,11 +325,30 @@ const SELECT_OPTIONS: SelectOption<string>[] = [
         value: "auto",
         label: "Automatic",
         description: "Use native adapter when available",
-        icon: <Sparkles size={14} />
+        icon: <Sparkles size={14} />,
+        native_icon: "sparkles"
     },
-    { value: "web", label: "Web Fallback", description: "Force pure web rendering", icon: <Layers size={14} /> },
-    { value: "compact", label: "Compact Density", description: "Tighter control metrics", icon: <Filter size={14} /> },
-    { value: "locked", label: "Disabled Option", description: "Cannot be selected", disabled: true }
+    {
+        value: "web",
+        label: "Web Fallback",
+        description: "Force pure web rendering",
+        icon: <Layers size={14} />,
+        native_icon: "square.stack.3d.up"
+    },
+    {
+        value: "compact",
+        label: "Compact Density",
+        description: "Tighter control metrics",
+        icon: <Filter size={14} />,
+        native_icon: "line.3.horizontal.decrease.circle"
+    },
+    {
+        value: "locked",
+        label: "Disabled Option",
+        description: "Cannot be selected",
+        native_icon: "lock",
+        disabled: true
+    }
 ]
 
 const SELECT_PLACEMENT_PILLS: ChoicePillItem[] = [

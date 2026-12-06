@@ -31,6 +31,7 @@ import { useController } from "@/components/hooks"
 import { INITIAL_SHOWCASE_STATE, showcase_controller } from "@/core/controllers"
 import {
     has_ios_capability,
+    ios_uikit,
     IosIPCError,
     ios_ipc_call,
     is_in_browser,
@@ -70,9 +71,49 @@ type RuntimeSnapshot = {
 
 const KNOWN_NATIVE_CAPABILITIES = [
     {
-        name: "view_switcher_toolbar",
+        name: "uikit",
+        component: "UIKitHost",
+        note: "Unified viewport & document native host"
+    },
+    {
+        name: "uikit_liquid_glass",
+        component: "UIKitHost",
+        note: "iOS 26 Liquid Glass runtime & SDK"
+    },
+    {
+        name: "uikit_tab_bar",
         component: "ViewSwitcher",
-        note: "Floating tab bar bridge"
+        note: "Native UITabBar capsule widget"
+    },
+    {
+        name: "uikit_segmented_control",
+        component: "ViewSwitcher",
+        note: "Native UISegmentedControl widget"
+    },
+    {
+        name: "uikit_menu_button",
+        component: "NativeSurface",
+        note: "Hosted UIButton with native UIMenu"
+    },
+    {
+        name: "uikit_alert",
+        component: "Alert",
+        note: "Native UIAlertController (.alert)"
+    },
+    {
+        name: "uikit_action_sheet",
+        component: "ActionSheet",
+        note: "Native UIAlertController (.actionSheet)"
+    },
+    {
+        name: "uikit_menu",
+        component: "Select / ContextMenu",
+        note: "Anchored native popover menu"
+    },
+    {
+        name: "uikit_haptic",
+        component: "UIKitHost",
+        note: "Native UIFeedbackGenerator haptics"
     }
 ] as const
 
@@ -434,8 +475,26 @@ function OverviewShowcase() {
                 title="Root ViewSwitcher Shell"
                 description="Controls the active root ViewSwitcher hosting this app, including native toolbar sync."
                 badge={
-                    <Badge tone={has_ios_capability("view_switcher_toolbar") ? "solid" : "subtle"} shape="pill" mono>
-                        {has_ios_capability("view_switcher_toolbar") ? "NATIVE TOOLBAR" : "WEB TOOLBAR"}
+                    <Badge
+                        tone={
+                            (
+                                toolbar_layout === "top-floating"
+                                    ? ios_uikit.has_liquid_glass() && ios_uikit.views.supports("segmented_control")
+                                    : ios_uikit.views.supports("tab_bar")
+                            )
+                                ? "solid"
+                                : "subtle"
+                        }
+                        shape="pill"
+                        mono
+                    >
+                        {(
+                            toolbar_layout === "top-floating"
+                                ? ios_uikit.has_liquid_glass() && ios_uikit.views.supports("segmented_control")
+                                : ios_uikit.views.supports("tab_bar")
+                        )
+                            ? "NATIVE TOOLBAR"
+                            : "WEB TOOLBAR"}
                     </Badge>
                 }
             >

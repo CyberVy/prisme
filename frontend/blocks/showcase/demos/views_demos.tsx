@@ -303,8 +303,8 @@ function ImageDemo() {
 const CARD_CONTEXT_SECTIONS: MenuSection[] = [
     {
         items: [
-            { key: "inspect", label: "Inspect Card" },
-            { key: "pin", label: "Pin Sample" }
+            { key: "inspect", label: "Inspect Card", native_icon: "doc.text.magnifyingglass" },
+            { key: "pin", label: "Pin Sample", native_icon: "pin" }
         ]
     }
 ]
