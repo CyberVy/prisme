@@ -54,8 +54,19 @@ runs:
       with:
         key: ${{ inputs.cache-key }}
 
-    - name: Install Tauri CLI
+    - name: Install cargo-binstall
       if: ${{ inputs.install-tauri-cli == 'true' }}
       uses: taiki-e/install-action@v2
       with:
-        tool: tauri-cli
+        tool: cargo-binstall
+
+    - name: Install Tauri CLI
+      if: ${{ inputs.install-tauri-cli == 'true' }}
+      shell: bash
+      run: |
+        HOST_TARGET="$(rustc -vV | awk '/^host:/ { print $2 }')"
+        EXTRA_ARGS=()
+        if [[ "$HOST_TARGET" == *"-apple-darwin" || "$HOST_TARGET" == *"-windows-"* ]]; then
+          EXTRA_ARGS+=(--pkg-fmt zip)
+        fi
+        cargo binstall --no-confirm --targets "$HOST_TARGET" "${EXTRA_ARGS[@]}" tauri-cli
