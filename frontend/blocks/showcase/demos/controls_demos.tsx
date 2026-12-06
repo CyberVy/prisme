@@ -375,8 +375,7 @@ function SelectDemo() {
                     aria_label="Render mode"
                     options={SELECT_OPTIONS}
                     value={selected_value}
-                    align={align}
-                    placement={placement}
+                    position={`${placement}-${align}`}
                     disabled={disabled}
                     indicator={<ChevronDown size={14} />}
                     selected_indicator={<Check size={14} />}

@@ -491,7 +491,8 @@ function PopoverDemo() {
                             showcase_controller.log("Popover", "close", "menu")
                         }}
                         close_on_outside_click={close_popover_outside}
-                        panel_class_name="top-full left-0 mt-2 origin-top-left"
+                        position="bottom-left"
+                        offset={8}
                         trigger={
                             <Button
                                 variant="secondary"
@@ -518,7 +519,8 @@ function PopoverDemo() {
                             showcase_controller.log("Popover", "close", "card")
                         }}
                         close_on_outside_click={close_popover_outside}
-                        panel_class_name="top-full right-0 mt-2 origin-top-right sm:left-0 sm:right-auto sm:origin-top-left"
+                        position="bottom-left"
+                        offset={8}
                         trigger={
                             <Button
                                 variant="outline"
