@@ -21,6 +21,7 @@ import {
     Button,
     ChoicePills,
     ListRow,
+    NativeSurface,
     SectionHeader,
     Switch,
     Text,
@@ -51,6 +52,7 @@ import { CATALOG_TAB_META, get_tab_demo_count, SHOWCASE_DEMOS } from "./catalog_
 import { ShowcaseCard, ShowcasePage } from "./ShowcaseLayout"
 
 import type { ShowcaseCatalogTabId, ShowcaseToolbarLayout } from "@/core/controllers"
+import type { UIKitMenuSection, UIKitSegmentedItem, UIKitViewportPlacement } from "@/infra"
 
 type RuntimeSnapshot = {
     ios_device: boolean
@@ -176,6 +178,23 @@ const QUICK_JUMP_TABS: { id: ShowcaseCatalogTabId; label: string; icon: typeof L
     { id: "views", label: "Views & Containers", icon: LayoutGrid }
 ]
 
+const NATIVE_SURFACE_SEGMENTS: UIKitSegmentedItem[] = [
+    { id: "alpha", label: "Alpha" },
+    { id: "beta", label: "Beta" },
+    { id: "gamma", label: "Gamma" }
+]
+
+const NATIVE_SURFACE_MENU_SECTIONS: UIKitMenuSection[] = [
+    {
+        title: "Document Actions",
+        items: [
+            { key: "sync", label: "Sync Geometry", icon: "arrow.triangle.2.circlepath" },
+            { key: "inspect", label: "Inspect Bounds", icon: "viewfinder" },
+            { key: "reset", label: "Reset State", icon: "arrow.counterclockwise", tone: "destructive" }
+        ]
+    }
+]
+
 /** Overview tab: runtime diagnostics, iOS capability inspection, IPC probe, and root shell controls. */
 function OverviewShowcase() {
     const [runtime, set_runtime] = useState<RuntimeSnapshot>(() => read_runtime_snapshot())
@@ -183,17 +202,52 @@ function OverviewShowcase() {
     const [ipc_payload, set_ipc_payload] = useState("{}")
     const [ipc_result, set_ipc_result] = useState<string | null>(null)
     const [is_probing, set_is_probing] = useState(false)
+    const [mount_document_surfaces, set_mount_document_surfaces] = useState(true)
+    const [mount_placement_surface, set_mount_placement_surface] = useState(false)
+    const [document_segment, set_document_segment] = useState("alpha")
+    const [placement_segment, set_placement_segment] = useState("alpha")
+    const [document_menu_key, set_document_menu_key] = useState("sync")
+    const [keyboard_probe_text, set_keyboard_probe_text] = useState("")
 
     const toolbar_layout = useController(showcase_controller, {
         events: "change",
         selector: (state) => state.toolbar_layout,
         server_snapshot: INITIAL_SHOWCASE_STATE.toolbar_layout
     })
+    const is_overview_interactive = useController(showcase_controller, {
+        events: "change",
+        selector: (state) =>
+            state.is_open &&
+            state.active_tab === "overview" &&
+            !state.is_log_open &&
+            state.mobile_stage_demo_id === null,
+        server_snapshot: false
+    })
     const is_toolbar_hidden = useController(view_switcher_controller, {
         events: "change",
         selector: (state) => state.is_toolbar_hidden,
         server_snapshot: false
     })
+    const is_root_transitioning = useController(view_switcher_controller, {
+        events: "change",
+        selector: (state) => state.instances["root-showcase"]?.is_transitioning ?? false,
+        server_snapshot: false
+    })
+    const can_mount_native_surfaces = is_overview_interactive && !is_root_transitioning
+
+    const demo_viewport_placement: UIKitViewportPlacement =
+        toolbar_layout === "bottom-floating"
+            ? {
+                  anchor: "top-center",
+                  insets: { top: 12 },
+                  safe_area: { top: 12 },
+                  size: { height: 38 }
+              }
+            : {
+                  anchor: "bottom-center",
+                  insets: { bottom: 24 },
+                  size: { height: 38 }
+              }
 
     const refresh_runtime = () => {
         const next_snapshot = read_runtime_snapshot()
@@ -469,6 +523,196 @@ function OverviewShowcase() {
                         </Text>
                     </div>
                 )}
+            </ShowcaseCard>
+
+            <ShowcaseCard
+                title="NativeSurface Hosting"
+                description="Verifies root-scroll document surfaces (hosted in webView.scrollView) and screen-pinned viewport placement surfaces."
+                badge={
+                    <Badge tone={ios_uikit.is_available() ? "solid" : "subtle"} shape="pill" mono>
+                        {ios_uikit.is_available() ? "IOS UIKIT" : "WEB FALLBACK"}
+                    </Badge>
+                }
+            >
+                <div className="flex flex-col gap-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ui-border bg-background px-4 py-3">
+                        <div>
+                            <Text as="div" variant="body" weight="medium">
+                                Document Space Surfaces
+                            </Text>
+                            <Text as="div" variant="caption" tone="secondary">
+                                Mounted inside webView.scrollView for 0-lag scrolling, rubber-band, and keyboard pan
+                            </Text>
+                        </div>
+                        <Switch
+                            checked={mount_document_surfaces}
+                            on_change={(checked) => {
+                                set_mount_document_surfaces(checked)
+                                showcase_controller.log("NativeSurface", "toggle_document", String(checked))
+                            }}
+                        />
+                    </div>
+
+                    <div className="flex flex-col gap-3 rounded-2xl border border-ui-border bg-background p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <Text variant="callout" weight="semibold">
+                                Document SegmentedControl
+                            </Text>
+                            <Badge tone="subtle" shape="pill" mono>
+                                space=&quot;document&quot; · {document_segment}
+                            </Badge>
+                        </div>
+                        <div className="mx-auto w-full max-w-[268px] rounded-xl border border-dashed border-ui-label-tertiary/60 p-1">
+                            <NativeSurface
+                                id="overview-document-segmented"
+                                kind="segmented_control"
+                                enabled={can_mount_native_surfaces && mount_document_surfaces}
+                                space="document"
+                                size_mode="exact"
+                                props={{
+                                    items: NATIVE_SURFACE_SEGMENTS,
+                                    active_id: document_segment,
+                                    apportions_by_content: false
+                                }}
+                                on_event={(event) => {
+                                    if (event.type !== "select" || !event.payload.id) return
+                                    set_document_segment(event.payload.id)
+                                    showcase_controller.log("NativeSurface", "document_segmented", event.payload.id)
+                                }}
+                                className="h-9 w-full"
+                                fallback={
+                                    <div className="flex h-9 w-full items-center gap-1 rounded-lg bg-ui-fill-faint p-1">
+                                        {NATIVE_SURFACE_SEGMENTS.map((item) => {
+                                            const is_active = item.id === document_segment
+                                            return (
+                                                <button
+                                                    key={item.id}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        set_document_segment(item.id)
+                                                        showcase_controller.log(
+                                                            "NativeSurface",
+                                                            "document_segmented",
+                                                            item.id
+                                                        )
+                                                    }}
+                                                    className={
+                                                        is_active
+                                                            ? "flex-1 rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background"
+                                                            : "flex-1 rounded-md px-2 py-1 text-xs font-medium text-ui-label-secondary"
+                                                    }
+                                                >
+                                                    {item.label}
+                                                </button>
+                                            )
+                                        })}
+                                    </div>
+                                }
+                            />
+                        </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-ui-border bg-background p-4">
+                        <div className="flex min-w-0 flex-1 flex-col gap-1">
+                            <Text variant="callout" weight="semibold">
+                                Document MenuButton
+                            </Text>
+                            <Text variant="caption" tone="secondary">
+                                Participates in flex layout and scrolls natively with the page. Active:{" "}
+                                {document_menu_key}
+                            </Text>
+                        </div>
+                        <div className="shrink-0 rounded-xl border border-dashed border-ui-label-tertiary/60 p-1">
+                            <NativeSurface
+                                id="overview-document-menu-button"
+                                kind="menu_button"
+                                enabled={can_mount_native_surfaces && mount_document_surfaces}
+                                space="document"
+                                size_mode="exact"
+                                props={{
+                                    title: "Document Actions",
+                                    selected_key: document_menu_key,
+                                    sections: NATIVE_SURFACE_MENU_SECTIONS,
+                                    transparent: false,
+                                    style: "gray",
+                                    label: "Actions",
+                                    icon: "ellipsis.circle"
+                                }}
+                                on_event={(event) => {
+                                    if (event.type !== "select") return
+                                    set_document_menu_key(event.payload.key)
+                                    showcase_controller.log("NativeSurface", "document_menu", event.payload.key)
+                                }}
+                                className="h-9 w-[124px]"
+                                fallback={
+                                    <Button
+                                        variant="secondary"
+                                        size="sm"
+                                        shape="rounded"
+                                        onClick={() => {
+                                            const next = document_menu_key === "sync" ? "inspect" : "sync"
+                                            set_document_menu_key(next)
+                                            showcase_controller.log("NativeSurface", "document_menu_fallback", next)
+                                        }}
+                                        className="w-[124px]"
+                                    >
+                                        Actions ({document_menu_key})
+                                    </Button>
+                                }
+                            />
+                        </div>
+                    </div>
+
+                    <div className="flex flex-col gap-2 rounded-2xl border border-ui-border bg-background p-4">
+                        <Text variant="caption" tone="secondary">
+                            Focus this field on iOS to pop up the keyboard and verify that both document surfaces scroll
+                            in lockstep with their dashed frames while viewport placement stays pinned to the screen.
+                        </Text>
+                        <TextField
+                            value={keyboard_probe_text}
+                            on_change={set_keyboard_probe_text}
+                            placeholder="Tap to test iOS keyboard + document scroll..."
+                        />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ui-border bg-background px-4 py-3">
+                        <div>
+                            <Text as="div" variant="body" weight="medium">
+                                Viewport Placement Surface
+                            </Text>
+                            <Text as="div" variant="caption" tone="secondary">
+                                Headless placement anchored to the opposite edge ({demo_viewport_placement.anchor}) ·{" "}
+                                {placement_segment}
+                            </Text>
+                        </div>
+                        <Switch
+                            checked={mount_placement_surface}
+                            on_change={(checked) => {
+                                set_mount_placement_surface(checked)
+                                showcase_controller.log("NativeSurface", "toggle_placement", String(checked))
+                            }}
+                        />
+                    </div>
+                </div>
+
+                <NativeSurface
+                    id="overview-viewport-placement-segmented"
+                    kind="segmented_control"
+                    enabled={can_mount_native_surfaces && mount_placement_surface}
+                    space="viewport"
+                    placement={demo_viewport_placement}
+                    size_mode="intrinsic-width"
+                    props={{
+                        items: NATIVE_SURFACE_SEGMENTS,
+                        active_id: placement_segment,
+                        apportions_by_content: true
+                    }}
+                    on_event={(event) => {
+                        if (event.type !== "select" || !event.payload.id) return
+                        set_placement_segment(event.payload.id)
+                        showcase_controller.log("NativeSurface", "viewport_placement", event.payload.id)
+                    }}
+                />
             </ShowcaseCard>
 
             <ShowcaseCard
