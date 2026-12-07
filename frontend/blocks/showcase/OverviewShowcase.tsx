@@ -99,17 +99,17 @@ const KNOWN_NATIVE_CAPABILITIES = [
     },
     {
         name: "uikit_alert",
-        component: "Alert",
+        component: "UIKitHost",
         note: "Native UIAlertController (.alert)"
     },
     {
         name: "uikit_action_sheet",
-        component: "ActionSheet",
+        component: "UIKitHost",
         note: "Native UIAlertController (.actionSheet)"
     },
     {
         name: "uikit_menu",
-        component: "Select / ContextMenu",
+        component: "UIKitHost",
         note: "Anchored native popover menu"
     },
     {

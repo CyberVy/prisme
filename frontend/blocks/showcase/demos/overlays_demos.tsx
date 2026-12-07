@@ -353,27 +353,14 @@ function ContextMenuDemo() {
             key: "primary",
             title: "Quick Actions",
             items: [
-                { key: "pin", label: "Pin Item", icon: <Pin size={15} />, native_icon: "pin" },
-                { key: "copy", label: "Copy Link", icon: <Copy size={15} />, native_icon: "doc.on.doc" },
-                {
-                    key: "open",
-                    label: "Open External",
-                    icon: <ExternalLink size={15} />,
-                    native_icon: "arrow.up.right.square"
-                }
+                { key: "pin", label: "Pin Item", icon: <Pin size={15} /> },
+                { key: "copy", label: "Copy Link", icon: <Copy size={15} /> },
+                { key: "open", label: "Open External", icon: <ExternalLink size={15} /> }
             ]
         },
         {
             key: "destructive",
-            items: [
-                {
-                    key: "delete",
-                    label: "Delete",
-                    icon: <Trash2 size={15} />,
-                    native_icon: "trash",
-                    tone: "destructive"
-                }
-            ]
+            items: [{ key: "delete", label: "Delete", icon: <Trash2 size={15} />, tone: "destructive" }]
         }
     ]
 
