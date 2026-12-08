@@ -67,13 +67,13 @@
     border-radius: inherit;
     pointer-events: none;
     border: 1px solid rgba(0, 0, 0, 0.08);
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(245, 245, 245, 0.68) 100%);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4);
-    backdrop-filter: blur(18px) saturate(1.4);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.54) 0%, rgba(245, 245, 245, 0.42) 100%);
+    -webkit-backdrop-filter: blur(14px) saturate(1.65);
+    backdrop-filter: blur(14px) saturate(1.65);
     box-shadow:
         0 12px 30px -6px rgba(0, 0, 0, 0.14),
         0 2px 8px -1px rgba(0, 0, 0, 0.08),
-        inset 0 1px 0.5px rgba(255, 255, 255, 0.94),
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.88),
         inset 0 -0.5px 0.5px rgba(0, 0, 0, 0.04);
 }
 
@@ -125,13 +125,13 @@
     pointer-events: none;
     will-change: opacity;
     opacity: 0;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(238, 238, 238, 0.62) 100%);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.64) 0%, rgba(240, 240, 240, 0.44) 100%);
     box-shadow:
         0 6px 18px -2px rgba(0, 0, 0, 0.14),
         0 1px 4px rgba(0, 0, 0, 0.08),
-        inset 0 1px 1px rgba(255, 255, 255, 0.96),
+        inset 0 1px 1px rgba(255, 255, 255, 0.92),
         inset 0 -1px 1px rgba(0, 0, 0, 0.07),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.72);
+        inset 0 0 0 1px rgba(255, 255, 255, 0.68);
 }
 
 .bottom-toolbar-item {
@@ -181,7 +181,7 @@
 
     .bottom-toolbar-shell::before {
         border-color: rgba(255, 255, 255, 0.07);
-        background: linear-gradient(180deg, rgba(30, 30, 30, 0.74) 0%, rgba(16, 16, 16, 0.68) 100%);
+        background: linear-gradient(180deg, rgba(30, 30, 30, 0.5) 0%, rgba(16, 16, 16, 0.42) 100%);
         box-shadow:
             0 14px 34px -4px rgba(0, 0, 0, 0.62),
             0 2px 8px rgba(0, 0, 0, 0.38),
@@ -196,7 +196,7 @@
     }
 
     .bottom-toolbar-indicator-glow {
-        background: linear-gradient(180deg, rgba(14, 14, 14, 0.68) 0%, rgba(0, 0, 0, 0.78) 100%);
+        background: linear-gradient(180deg, rgba(14, 14, 14, 0.52) 0%, rgba(0, 0, 0, 0.62) 100%);
         box-shadow:
             0 8px 20px -2px rgba(0, 0, 0, 0.58),
             0 1px 4px rgba(0, 0, 0, 0.36),
