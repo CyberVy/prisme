@@ -26,6 +26,7 @@ const TOOLBAR_TRANSITION: UIKitTransition = {
 const BOTTOM_ITEM_WIDTH = 64
 const BOTTOM_CHROME_WIDTH = 28
 const BOTTOM_PILL_HEIGHT = 61
+const BOTTOM_SHELL_INSET = 4
 const BOTTOM_INSET = 22.5
 const TOP_PILL_HEIGHT = 38
 const TOP_BASE_INSET = 12
@@ -591,9 +592,12 @@ function BottomFloatingToolbar<T extends string>({
         finish_gesture(event.pointerId, false, event.timeStamp)
     }
 
+    const bottom_pill_width = Math.max(tab_count, 1) * BOTTOM_ITEM_WIDTH + BOTTOM_CHROME_WIDTH
     const track_style = {
         "--tab-count": Math.max(tab_count, 1),
-        "--active-index": Math.max(visual_index, 0)
+        "--active-index": Math.max(visual_index, 0),
+        "--bottom-track-width": `${bottom_pill_width - BOTTOM_SHELL_INSET * 2}px`,
+        "--bottom-track-height": `${BOTTOM_PILL_HEIGHT - BOTTOM_SHELL_INSET * 2}px`
     } as CSSProperties
 
     return (
@@ -699,7 +703,7 @@ function BottomFloatingToolbar<T extends string>({
                                 className={join_classes(
                                     styles["bottom-toolbar-item-content"],
                                     "pointer-events-none",
-                                    "[&_svg]:size-5.5!",
+                                    "[&_svg]:size-[25px]!",
                                     text_class
                                 )}
                             >
@@ -708,7 +712,7 @@ function BottomFloatingToolbar<T extends string>({
                                     <span
                                         className={join_classes(
                                             "max-w-full truncate font-medium leading-none",
-                                            view.icon ? "text-[10px] tracking-[-0.01em]" : "text-xs tracking-[-0.01em]"
+                                            view.icon ? "text-[10px]" : "text-[13px]"
                                         )}
                                     >
                                         {view.label}
@@ -744,7 +748,7 @@ function TopFloatingToolbar<T extends string>({
                 !visible && styles["toolbar-hidden"]
             )}
         >
-            <div className="inline-flex flex-row items-center bg-transparent! backdrop-blur-none! p-0.5 gap-0.5">
+            <div className="inline-flex flex-row items-center bg-transparent! backdrop-blur-none! gap-0.5">
                 {views.map((view) => {
                     const is_active = view.id === active_view_id
                     const { style: custom_active_style, text_class } = get_tab_active_appearance(
@@ -763,17 +767,18 @@ function TopFloatingToolbar<T extends string>({
                             <HapticContainer>
                                 <span
                                     className={join_classes(
-                                        "relative align-middle inline-block px-4 overflow-hidden",
-                                        "rounded-[14px]",
+                                        "relative align-middle inline-block px-3 overflow-hidden",
+                                        "rounded-full",
                                         "transition duration-300 ease-in-out hover:cursor-pointer",
-                                        "w-[clamp(80px,22vw,120px)] h-7"
+                                        "w-[clamp(80px,22vw,120px)] h-8"
                                     )}
                                 >
                                     <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap">
                                         <span
                                             style={custom_active_style}
                                             className={join_classes(
-                                                "flex flex-col items-center justify-center transition-all",
+                                                "flex flex-row items-center justify-center gap-1 transition-all",
+                                                view.label ? "[&_svg]:size-3.5!" : "[&_svg]:size-4!",
                                                 text_class
                                             )}
                                         >
@@ -781,10 +786,8 @@ function TopFloatingToolbar<T extends string>({
                                             {view.label && (
                                                 <span
                                                     className={join_classes(
-                                                        view.icon
-                                                            ? "text-[10px] mt-0.5 font-medium leading-none"
-                                                            : "text-[10px] sm:text-xs font-semibold",
-                                                        is_active && !view.icon ? "font-bold" : ""
+                                                        "text-[13px] leading-none",
+                                                        is_active ? "font-semibold" : "font-medium"
                                                     )}
                                                 >
                                                     {view.label}

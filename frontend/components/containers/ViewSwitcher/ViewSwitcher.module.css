@@ -50,7 +50,7 @@
 }
 
 .bottom-toolbar-shell {
-    padding: 4px;
+    padding: 3px;
     border-radius: 9999px;
     border: 1px solid rgba(0, 0, 0, 0.08);
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.54) 0%, rgba(245, 245, 245, 0.42) 100%);
@@ -73,8 +73,8 @@
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
     align-items: center;
-    height: 51px;
-    width: min(calc(var(--tab-count, 1) * 70px), calc(100vw - 34px));
+    height: var(--bottom-track-height, 53px);
+    width: min(var(--bottom-track-width, calc(var(--tab-count, 1) * 64px + 20px)), calc(100vw - 32px));
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
