@@ -179,19 +179,19 @@
     }
 
     .bottom-toolbar-indicator-pill {
-        background-color: rgba(255, 255, 255, 0.085);
-        background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 65%);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+        background-color: rgba(255, 255, 255, 0.06);
+        background-image: none;
+        box-shadow: none;
     }
 
     .bottom-toolbar-indicator-glow {
-        background: linear-gradient(180deg, rgba(14, 14, 14, 0.52) 0%, rgba(0, 0, 0, 0.62) 100%);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.015) 100%);
         box-shadow:
-            0 8px 20px -2px rgba(0, 0, 0, 0.58),
-            0 1px 4px rgba(0, 0, 0, 0.36),
+            0 4px 12px -2px rgba(0, 0, 0, 0.34),
+            0 1px 3px rgba(0, 0, 0, 0.22),
             inset 0 1px 1px rgba(255, 255, 255, 0.18),
             inset 0 -1px 1px rgba(255, 255, 255, 0.04),
-            inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+            inset 0 0 0 1px rgba(255, 255, 255, 0.1);
     }
 }
 
