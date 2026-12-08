@@ -39,10 +39,14 @@ const SNAP_SPRING_STIFFNESS = 380
 const SNAP_SPRING_DAMPING = 28
 const DRAG_SPRING_STIFFNESS = 1400
 const DRAG_SPRING_DAMPING = 74
-const LIFT_UP_STIFFNESS = 260
-const LIFT_UP_DAMPING = 26
+const LIFT_UP_STIFFNESS = 280
+const LIFT_UP_DAMPING = 24
 const LIFT_DOWN_STIFFNESS = 220
 const LIFT_DOWN_DAMPING = 26
+const LIFT_RETAP_IMPULSE = -20
+const LIFT_RETAP_THRESHOLD = 0.25
+const PILL_LIFT_SCALE_X = 0.06
+const PILL_LIFT_SCALE_Y = 0.08
 const SPRING_MAX_SUBSTEP_S = 1 / 120
 const SPRING_MAX_FRAME_DT_S = 0.032
 const SPRING_MAX_VELOCITY_PX_S = 1800
@@ -297,6 +301,8 @@ function BottomFloatingToolbar<T extends string>({
 }: ViewSwitcherToolbarProps<T>) {
     const track_ref = useRef<HTMLDivElement | null>(null)
     const indicator_ref = useRef<HTMLDivElement | null>(null)
+    const indicator_pill_ref = useRef<HTMLDivElement | null>(null)
+    const indicator_glow_ref = useRef<HTMLDivElement | null>(null)
     const item_content_refs = useRef<Array<HTMLSpanElement | null>>([])
     const gesture_ref = useRef<ScrubGestureSession | null>(null)
     const cleanup_window_listeners_ref = useRef<(() => void) | null>(null)
@@ -319,7 +325,6 @@ function BottomFloatingToolbar<T extends string>({
     })
 
     const [preview_index, set_preview_index] = useState<number | null>(null)
-    const [is_lifted, set_is_lifted] = useState(false)
     const [is_dragging, set_is_dragging] = useState(false)
 
     const active_index = views.findIndex((view) => view.id === active_view_id)
@@ -381,6 +386,30 @@ function BottomFloatingToolbar<T extends string>({
         }
     }
 
+    const write_pill_lift_visuals = (lift: number) => {
+        const pill_el = indicator_pill_ref.current
+        const glow_el = indicator_glow_ref.current
+        const reduced = prefers_reduced_motion()
+
+        if (pill_el) {
+            if (!reduced && lift > 0.001) {
+                const scale_x = (1 + lift * PILL_LIFT_SCALE_X).toFixed(4)
+                const scale_y = (1 + lift * PILL_LIFT_SCALE_Y).toFixed(4)
+                pill_el.style.transform = `scale(${scale_x}, ${scale_y})`
+            } else if (pill_el.style.transform !== "") {
+                pill_el.style.transform = ""
+            }
+        }
+
+        if (glow_el) {
+            if (lift > 0.001) {
+                glow_el.style.opacity = Math.min(1, lift).toFixed(4)
+            } else if (glow_el.style.opacity !== "") {
+                glow_el.style.opacity = ""
+            }
+        }
+    }
+
     const write_indicator_transform = (x: number, vx: number) => {
         const indicator_el = indicator_ref.current
         if (!indicator_el) return
@@ -407,6 +436,7 @@ function BottomFloatingToolbar<T extends string>({
             spring.lift = 0
             spring.lift_v = 0
             spring.lift_target = 0
+            write_pill_lift_visuals(0)
             clear_item_lens_scales()
         }
         if (clear_inline_transform && indicator_ref.current) {
@@ -456,6 +486,7 @@ function BottomFloatingToolbar<T extends string>({
             spring.lift = spring.lift_target
             spring.lift_v = 0
             stop_spring(true)
+            write_pill_lift_visuals(spring.lift)
             write_item_lens_scales(spring.x, spring.cell_width, spring.lift)
             return
         }
@@ -470,6 +501,7 @@ function BottomFloatingToolbar<T extends string>({
             write_indicator_transform(spring.x, spring.vx)
         }
 
+        write_pill_lift_visuals(spring.lift)
         write_item_lens_scales(spring.x, spring.cell_width, spring.lift)
         spring.raf_id = requestAnimationFrame(tick_spring)
     }
@@ -530,13 +562,19 @@ function BottomFloatingToolbar<T extends string>({
         ensure_spring_running()
     }
 
-    const set_lift_target = (next_target: 0 | 1, cell_width?: number, fallback_x?: number) => {
+    const set_lift_target = (
+        next_target: 0 | 1,
+        cell_width?: number,
+        fallback_x?: number,
+        allow_retap_impulse = false
+    ) => {
         const spring = spring_ref.current
         spring.lift_target = next_target
 
         if (prefers_reduced_motion()) {
-            spring.lift = 0
+            spring.lift = next_target
             spring.lift_v = 0
+            write_pill_lift_visuals(next_target)
             clear_item_lens_scales()
             return
         }
@@ -553,6 +591,12 @@ function BottomFloatingToolbar<T extends string>({
             spring.vx = 0
         }
 
+        // Inject an elastic recoil impulse when tapping an already-lifted pill
+        // so rapid repeated taps produce a distinct dip-and-rebound pulse on every tap.
+        if (allow_retap_impulse && next_target === 1 && spring.lift > LIFT_RETAP_THRESHOLD) {
+            spring.lift_v = Math.min(spring.lift_v, LIFT_RETAP_IMPULSE * Math.min(spring.lift, 1))
+        }
+
         if (
             Math.abs(spring.lift_target - spring.lift) >= LIFT_SETTLE_EPSILON ||
             Math.abs(spring.lift_v) >= LIFT_SETTLE_VEL_EPSILON
@@ -564,14 +608,12 @@ function BottomFloatingToolbar<T extends string>({
     const begin_lift = (timestamp: number, cell_width?: number, fallback_x?: number) => {
         clear_lift_release_timer()
         lift_started_at_ref.current = timestamp
-        set_is_lifted(true)
-        set_lift_target(1, cell_width, fallback_x)
+        set_lift_target(1, cell_width, fallback_x, true)
     }
 
     const release_lift = (timestamp?: number) => {
         clear_lift_release_timer()
         if (timestamp === undefined || prefers_reduced_motion()) {
-            set_is_lifted(false)
             set_lift_target(0)
             return
         }
@@ -579,7 +621,6 @@ function BottomFloatingToolbar<T extends string>({
         const elapsed = Math.max(0, timestamp - lift_started_at_ref.current)
         const remaining = MIN_LIFT_DWELL_MS - elapsed
         if (remaining <= 0) {
-            set_is_lifted(false)
             set_lift_target(0)
             return
         }
@@ -587,7 +628,6 @@ function BottomFloatingToolbar<T extends string>({
         lift_release_timer_ref.current = window.setTimeout(() => {
             lift_release_timer_ref.current = null
             if (gesture_ref.current === null) {
-                set_is_lifted(false)
                 set_lift_target(0)
             }
         }, remaining)
@@ -827,11 +867,12 @@ function BottomFloatingToolbar<T extends string>({
                 <div
                     ref={indicator_ref}
                     aria-hidden="true"
-                    data-lifted={is_lifted ? "true" : undefined}
                     data-hidden={visual_index < 0 ? "true" : undefined}
                     className={styles["bottom-toolbar-indicator"]}
                 >
-                    <div className={styles["bottom-toolbar-indicator-pill"]} />
+                    <div ref={indicator_pill_ref} className={styles["bottom-toolbar-indicator-pill"]}>
+                        <div ref={indicator_glow_ref} className={styles["bottom-toolbar-indicator-glow"]} />
+                    </div>
                 </div>
 
                 {views.map((view, index) => {
