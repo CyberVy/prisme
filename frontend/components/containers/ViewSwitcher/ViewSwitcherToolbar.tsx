@@ -960,33 +960,40 @@ function BottomFloatingToolbar<T extends string>({
                                 }}
                             >
                                 <HapticContainer disabled={!interactive || is_dragging}>
-                                    <span aria-hidden="true" className="absolute inset-0 rounded-full" />
                                     <span
-                                        ref={(node) => {
-                                            item_content_refs.current[index] = node
-                                        }}
-                                        style={custom_active_style}
+                                        aria-hidden="true"
                                         className={join_classes(
-                                            styles["bottom-toolbar-item-content"],
-                                            "[&_svg]:!size-[22px]",
-                                            text_class
+                                            "absolute inset-0 rounded-full",
+                                            is_committed_active && "pointer-events-none"
                                         )}
-                                    >
-                                        {view.icon}
-                                        {view.label && (
-                                            <span
-                                                className={join_classes(
-                                                    "max-w-full truncate font-medium leading-none",
-                                                    view.icon
-                                                        ? "text-[10px] tracking-[-0.01em]"
-                                                        : "text-xs tracking-[-0.01em]"
-                                                )}
-                                            >
-                                                {view.label}
-                                            </span>
-                                        )}
-                                    </span>
+                                    />
                                 </HapticContainer>
+                                <span
+                                    ref={(node) => {
+                                        item_content_refs.current[index] = node
+                                    }}
+                                    style={custom_active_style}
+                                    className={join_classes(
+                                        styles["bottom-toolbar-item-content"],
+                                        "pointer-events-none",
+                                        "[&_svg]:!size-[22px]",
+                                        text_class
+                                    )}
+                                >
+                                    {view.icon}
+                                    {view.label && (
+                                        <span
+                                            className={join_classes(
+                                                "max-w-full truncate font-medium leading-none",
+                                                view.icon
+                                                    ? "text-[10px] tracking-[-0.01em]"
+                                                    : "text-xs tracking-[-0.01em]"
+                                            )}
+                                        >
+                                            {view.label}
+                                        </span>
+                                    )}
+                                </span>
                             </button>
                         )
                     })}
