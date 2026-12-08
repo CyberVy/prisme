@@ -1,9 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { ios_uikit } from "@/infra"
 import { useController, useNativeSurface } from "../../hooks"
-import { HapticContainer } from "../../feedback/HapticContainer"
+import { HapticContainer, trigger_non_ios_haptic } from "../../feedback/HapticContainer"
 import { join_classes } from "../../utils"
 import {
     INITIAL_VIEW_SWITCHER_STATE,
@@ -11,7 +11,7 @@ import {
     resolve_toolbar_active_color,
     view_switcher_controller
 } from "./ViewSwitcherController"
-import type { CSSProperties } from "react"
+import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react"
 import type { UIKitEasing, UIKitNodeStyle, UIKitTransition, UIKitViewportPlacement } from "@/infra"
 import type { ToolbarColor, ToolbarLayout, View, ViewSwitcherToolbarProps } from "./types"
 import styles from "./ViewSwitcher.module.css"
@@ -29,6 +29,45 @@ const BOTTOM_INSET = 22.5
 const TOP_PILL_HEIGHT = 38
 const TOP_BASE_INSET = 12
 const TOP_SAFE_AREA_EXTRA_INSET = 12
+const SCRUB_DRAG_THRESHOLD_PX = 6
+const SCRUB_MAX_EDGE_OVERSHOOT_PX = 6
+const SCRUB_EDGE_RESISTANCE = 0.22
+const SCRUB_MAX_VELOCITY_STRETCH = 0.055
+
+interface ScrubGestureSession {
+    pointer_id: number
+    start_x: number
+    track_left: number
+    cell_width: number
+    max_x: number
+    grab_offset_x: number
+    is_dragging: boolean
+    last_x: number
+    last_time: number
+    smoothed_stretch: number
+    current_target_index: number
+}
+
+function clamp_index(index: number, count: number): number {
+    if (count <= 0) return -1
+    return Math.max(0, Math.min(count - 1, index))
+}
+
+function apply_edge_resistance(value: number, min: number, max: number): number {
+    if (value < min) {
+        return min - Math.min(SCRUB_MAX_EDGE_OVERSHOOT_PX, (min - value) * SCRUB_EDGE_RESISTANCE)
+    }
+    if (value > max) {
+        return max + Math.min(SCRUB_MAX_EDGE_OVERSHOOT_PX, (value - max) * SCRUB_EDGE_RESISTANCE)
+    }
+    return value
+}
+
+function trigger_selection_haptic(): void {
+    if (!ios_uikit.haptic("selection")) {
+        trigger_non_ios_haptic()
+    }
+}
 
 function is_native_toolbar_available(layout: ToolbarLayout): boolean {
     if (layout === "top-floating") {
@@ -183,44 +222,408 @@ export function ViewSwitcherToolbarHost<T extends string>({
 }
 
 /** Presentation only; ViewSwitcherToolbarHost owns reactive controller state. */
-export function ViewSwitcherToolbar<T extends string>({
+export function ViewSwitcherToolbar<T extends string>(props: ViewSwitcherToolbarProps<T>) {
+    if (props.toolbar_layout === "bottom-floating") {
+        return <BottomFloatingToolbar {...props} />
+    }
+
+    return <TopFloatingToolbar {...props} />
+}
+
+function BottomFloatingToolbar<T extends string>({
     views,
     active_view_id,
-    toolbar_layout,
     visible,
     interactive,
     active_color,
     on_view_select
 }: ViewSwitcherToolbarProps<T>) {
-    const is_top = toolbar_layout === "top-floating"
-    // Bottom width is 220px: 64px cells plus 14px of padding and border on each side.
-    const padding_class = is_top ? "p-0.5" : "px-[9px] py-1"
-    const items_spacing_class = is_top ? "p-0.5 gap-0.5" : "p-1"
-    const item_radius_class = is_top ? "rounded-[14px]" : "rounded-[18px]"
-    // Bottom capsule is 61px: 43px cell, 8px padding on each side, and a 1px border.
-    // That matches the native glass height. Top cells follow the label between 80px and 120px.
-    const item_size_class = is_top ? "w-[clamp(80px,22vw,120px)] h-7" : "w-16 h-[43px]"
-    const glyph_class = is_top ? "" : "[&_svg]:!size-[25px]"
+    const track_ref = useRef<HTMLDivElement | null>(null)
+    const indicator_ref = useRef<HTMLDivElement | null>(null)
+    const gesture_ref = useRef<ScrubGestureSession | null>(null)
+    const cleanup_window_listeners_ref = useRef<(() => void) | null>(null)
+    const suppress_next_click_ref = useRef(false)
+    const suppress_reset_raf_ref = useRef<number | null>(null)
+    const pending_release_flush_ref = useRef(false)
+
+    const [scrub_index, set_scrub_index] = useState<number | null>(null)
+    const [is_lifted, set_is_lifted] = useState(false)
+    const [is_dragging, set_is_dragging] = useState(false)
+    const [pressed_index, set_pressed_index] = useState<number | null>(null)
+
+    const active_index = views.findIndex((view) => view.id === active_view_id)
+    const visual_index = scrub_index ?? active_index
+    const tab_count = views.length
+
+    const clear_suppress_click_raf = () => {
+        if (suppress_reset_raf_ref.current !== null) {
+            cancelAnimationFrame(suppress_reset_raf_ref.current)
+            suppress_reset_raf_ref.current = null
+        }
+    }
+
+    const detach_window_listeners = () => {
+        cleanup_window_listeners_ref.current?.()
+        cleanup_window_listeners_ref.current = null
+    }
+
+    const cancel_gesture = () => {
+        const gesture = gesture_ref.current
+        if (!gesture) return
+        gesture_ref.current = null
+        detach_window_listeners()
+
+        const track_el = track_ref.current
+        if (track_el?.hasPointerCapture(gesture.pointer_id)) {
+            track_el.releasePointerCapture(gesture.pointer_id)
+        }
+
+        if (gesture.is_dragging) {
+            pending_release_flush_ref.current = true
+            set_is_dragging(false)
+        }
+        set_is_lifted(false)
+        set_scrub_index(null)
+        set_pressed_index(null)
+    }
+
+    // Flush the drag-release transform right after CSS spring transition is re-enabled
+    // so the indicator smoothly springs from its exact pixel drag offset into the target slot.
+    useLayoutEffect(() => {
+        if (is_dragging || !pending_release_flush_ref.current) return
+        pending_release_flush_ref.current = false
+
+        const indicator_el = indicator_ref.current
+        if (!indicator_el) return
+
+        indicator_el.style.transition = ""
+        void indicator_el.offsetWidth
+        indicator_el.style.transform = ""
+        indicator_el.style.removeProperty("--drag-stretch-x")
+        indicator_el.style.removeProperty("--drag-stretch-y")
+    }, [is_dragging])
+
+    useEffect(() => {
+        if (!interactive || !visible) {
+            cancel_gesture()
+        }
+    }, [interactive, visible])
+
+    useEffect(() => {
+        cancel_gesture()
+    }, [tab_count])
+
+    useEffect(() => {
+        return () => {
+            detach_window_listeners()
+            clear_suppress_click_raf()
+            gesture_ref.current = null
+        }
+    }, [])
+
+    const apply_indicator_drag_transform = (
+        gesture: ScrubGestureSession,
+        client_x: number,
+        timestamp: number
+    ): number => {
+        const raw_x = client_x - gesture.track_left - gesture.grab_offset_x
+        const resisted_x = apply_edge_resistance(raw_x, 0, gesture.max_x)
+
+        const dt = Math.max(timestamp - gesture.last_time, 8)
+        const velocity = (resisted_x - gesture.last_x) / dt
+        const raw_stretch = Math.min(Math.abs(velocity) * 0.04, SCRUB_MAX_VELOCITY_STRETCH)
+        const smoothed_stretch = gesture.smoothed_stretch * 0.55 + raw_stretch * 0.45
+
+        gesture.last_x = resisted_x
+        gesture.last_time = timestamp
+        gesture.smoothed_stretch = smoothed_stretch
+
+        const indicator_el = indicator_ref.current
+        if (indicator_el) {
+            indicator_el.style.transform = `translate3d(${resisted_x}px, 0, 0)`
+            indicator_el.style.setProperty("--drag-stretch-x", (1 + smoothed_stretch).toFixed(4))
+            indicator_el.style.setProperty("--drag-stretch-y", (1 - smoothed_stretch * 0.45).toFixed(4))
+        }
+
+        const pill_center_x = raw_x + gesture.cell_width / 2
+        return clamp_index(Math.floor(pill_center_x / gesture.cell_width), tab_count)
+    }
+
+    const finish_gesture = (pointer_id: number, should_commit: boolean) => {
+        const gesture = gesture_ref.current
+        if (!gesture || gesture.pointer_id !== pointer_id) return
+        gesture_ref.current = null
+        detach_window_listeners()
+
+        const track_el = track_ref.current
+        if (track_el?.hasPointerCapture(pointer_id)) {
+            track_el.releasePointerCapture(pointer_id)
+        }
+
+        if (gesture.is_dragging) {
+            suppress_next_click_ref.current = true
+            clear_suppress_click_raf()
+            suppress_reset_raf_ref.current = requestAnimationFrame(() => {
+                suppress_next_click_ref.current = false
+                suppress_reset_raf_ref.current = null
+            })
+
+            pending_release_flush_ref.current = true
+            set_is_dragging(false)
+            set_is_lifted(false)
+            set_scrub_index(null)
+            set_pressed_index(null)
+
+            if (should_commit) {
+                const target_view = views[gesture.current_target_index]
+                if (target_view && target_view.id !== active_view_id) {
+                    on_view_select(target_view.id)
+                }
+            }
+            return
+        }
+
+        set_is_lifted(false)
+        set_pressed_index(null)
+    }
+
+    const handle_pointer_down = (event: ReactPointerEvent<HTMLDivElement>) => {
+        if (!interactive || !visible || tab_count === 0) return
+        if (event.pointerType === "mouse" && event.button !== 0) return
+        if (gesture_ref.current !== null) return
+
+        const track_el = track_ref.current
+        if (!track_el) return
+
+        const rect = track_el.getBoundingClientRect()
+        if (rect.width <= 0) return
+
+        const cell_width = rect.width / tab_count
+        const local_x = event.clientX - rect.left
+        const hit_index = clamp_index(Math.floor(local_x / cell_width), tab_count)
+        const started_on_active = hit_index === active_index && active_index >= 0
+        const start_pill_x = Math.max(0, active_index) * cell_width
+
+        gesture_ref.current = {
+            pointer_id: event.pointerId,
+            start_x: event.clientX,
+            track_left: rect.left,
+            cell_width,
+            max_x: Math.max(0, (tab_count - 1) * cell_width),
+            grab_offset_x: started_on_active ? local_x - start_pill_x : cell_width / 2,
+            is_dragging: false,
+            last_x: start_pill_x,
+            last_time: event.timeStamp,
+            smoothed_stretch: 0,
+            current_target_index: active_index
+        }
+
+        if (started_on_active) {
+            set_is_lifted(true)
+        } else if (hit_index >= 0) {
+            set_pressed_index(hit_index)
+        }
+
+        const on_window_pointer_up = (window_event: PointerEvent) => {
+            finish_gesture(window_event.pointerId, true)
+        }
+        const on_window_pointer_cancel = (window_event: PointerEvent) => {
+            finish_gesture(window_event.pointerId, false)
+        }
+        window.addEventListener("pointerup", on_window_pointer_up)
+        window.addEventListener("pointercancel", on_window_pointer_cancel)
+        cleanup_window_listeners_ref.current = () => {
+            window.removeEventListener("pointerup", on_window_pointer_up)
+            window.removeEventListener("pointercancel", on_window_pointer_cancel)
+        }
+    }
+
+    const handle_pointer_move = (event: ReactPointerEvent<HTMLDivElement>) => {
+        const gesture = gesture_ref.current
+        if (!gesture || gesture.pointer_id !== event.pointerId) return
+
+        if (!gesture.is_dragging) {
+            if (Math.abs(event.clientX - gesture.start_x) < SCRUB_DRAG_THRESHOLD_PX) return
+
+            gesture.is_dragging = true
+            gesture.last_x = apply_edge_resistance(
+                event.clientX - gesture.track_left - gesture.grab_offset_x,
+                0,
+                gesture.max_x
+            )
+            gesture.last_time = event.timeStamp
+            const track_el = track_ref.current
+            if (track_el && !track_el.hasPointerCapture(event.pointerId)) {
+                try {
+                    track_el.setPointerCapture(event.pointerId)
+                } catch {
+                    // Pointer capture may fail if pointer already lifted; window listeners remain active.
+                }
+            }
+
+            const indicator_el = indicator_ref.current
+            if (indicator_el) {
+                indicator_el.style.transition = "none"
+            }
+
+            set_is_dragging(true)
+            set_is_lifted(true)
+            set_pressed_index(null)
+        }
+
+        const next_index = apply_indicator_drag_transform(gesture, event.clientX, event.timeStamp)
+        if (next_index >= 0 && next_index !== gesture.current_target_index) {
+            gesture.current_target_index = next_index
+            set_scrub_index(next_index)
+            trigger_selection_haptic()
+        }
+    }
+
+    const handle_pointer_up = (event: ReactPointerEvent<HTMLDivElement>) => {
+        finish_gesture(event.pointerId, true)
+    }
+
+    const handle_pointer_cancel = (event: ReactPointerEvent<HTMLDivElement>) => {
+        finish_gesture(event.pointerId, false)
+    }
+
+    const handle_click_capture = (event: ReactMouseEvent<HTMLDivElement>) => {
+        if (!suppress_next_click_ref.current) return
+        suppress_next_click_ref.current = false
+        clear_suppress_click_raf()
+        event.preventDefault()
+        event.stopPropagation()
+    }
+
+    const track_style = {
+        "--tab-count": Math.max(tab_count, 1),
+        "--active-index": Math.max(visual_index, 0)
+    } as CSSProperties
 
     return (
         <div
             className={join_classes(
-                is_top ? styles["viewswitcher-toolbar-top"] : styles["viewswitcher-toolbar-bottom"],
+                styles["viewswitcher-toolbar-bottom"],
+                "fixed left-1/2 -translate-x-1/2 z-50 flex items-center",
+                styles["bottom-toolbar-shell"],
+                styles["viewswitcher-toolbar"],
+                !visible && styles["toolbar-hidden"]
+            )}
+            onTouchStart={(event) => event.stopPropagation()}
+        >
+            <div
+                ref={track_ref}
+                role="tablist"
+                aria-orientation="horizontal"
+                style={track_style}
+                className={styles["bottom-toolbar-track"]}
+                onPointerDown={handle_pointer_down}
+                onPointerMove={handle_pointer_move}
+                onPointerUp={handle_pointer_up}
+                onPointerCancel={handle_pointer_cancel}
+                onClickCapture={handle_click_capture}
+            >
+                <div
+                    ref={indicator_ref}
+                    aria-hidden="true"
+                    data-dragging={is_dragging ? "true" : undefined}
+                    data-lifted={is_lifted ? "true" : undefined}
+                    data-hidden={visual_index < 0 ? "true" : undefined}
+                    className={styles["bottom-toolbar-indicator"]}
+                >
+                    <div className={styles["bottom-toolbar-indicator-pill"]} />
+                </div>
+
+                {views.map((view, index) => {
+                    const is_committed_active = view.id === active_view_id
+                    const is_visual_active = index === visual_index
+                    const is_lifted_target = is_lifted && is_visual_active
+                    const is_item_pressed = !is_dragging && pressed_index === index
+
+                    const custom_active_style =
+                        is_visual_active && active_color
+                            ? ({
+                                  "--viewswitcher-active-light": active_color.light,
+                                  "--viewswitcher-active-dark": active_color.dark
+                              } as CSSProperties)
+                            : undefined
+
+                    const text_class = is_visual_active
+                        ? active_color
+                            ? styles["toolbar-item-active-custom"]
+                            : "text-ui-label-strong"
+                        : "text-ui-label-secondary"
+
+                    return (
+                        <button
+                            key={view.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={is_visual_active}
+                            data-active={is_visual_active ? "true" : undefined}
+                            data-pressed={is_item_pressed ? "true" : undefined}
+                            data-lifted-target={is_lifted_target ? "true" : undefined}
+                            className={styles["bottom-toolbar-item"]}
+                            disabled={!interactive}
+                            onClick={() => {
+                                if (is_committed_active) return
+                                on_view_select(view.id)
+                            }}
+                        >
+                            <HapticContainer disabled={!interactive || is_committed_active}>
+                                <span
+                                    style={custom_active_style}
+                                    className={join_classes(
+                                        styles["bottom-toolbar-item-content"],
+                                        "[&_svg]:!size-[22px]",
+                                        text_class
+                                    )}
+                                >
+                                    {view.icon}
+                                    {view.label && (
+                                        <span
+                                            className={join_classes(
+                                                "max-w-full truncate leading-none",
+                                                view.icon
+                                                    ? "text-[10px] tracking-[-0.01em]"
+                                                    : "text-xs tracking-[-0.01em]",
+                                                is_visual_active ? "font-semibold" : "font-medium"
+                                            )}
+                                        >
+                                            {view.label}
+                                        </span>
+                                    )}
+                                </span>
+                            </HapticContainer>
+                        </button>
+                    )
+                })}
+            </div>
+        </div>
+    )
+}
+
+function TopFloatingToolbar<T extends string>({
+    views,
+    active_view_id,
+    visible,
+    interactive,
+    active_color,
+    on_view_select
+}: ViewSwitcherToolbarProps<T>) {
+    return (
+        <div
+            className={join_classes(
+                styles["viewswitcher-toolbar-top"],
                 "fixed left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5",
                 "bg-ui-surface-glass backdrop-blur-md",
-                "rounded-full",
-                padding_class,
+                "rounded-full p-0.5",
                 "border border-ui-border shadow-lg",
                 styles["viewswitcher-toolbar"],
                 !visible && styles["toolbar-hidden"]
             )}
         >
-            <div
-                className={join_classes(
-                    "inline-flex flex-row items-center bg-transparent! backdrop-blur-none!",
-                    items_spacing_class
-                )}
-            >
+            <div className="inline-flex flex-row items-center bg-transparent! backdrop-blur-none! p-0.5 gap-0.5">
                 {views.map((view) => {
                     const is_active = view.id === active_view_id
                     const custom_active_style =
@@ -248,9 +651,9 @@ export function ViewSwitcherToolbar<T extends string>({
                                 <span
                                     className={join_classes(
                                         "relative align-middle inline-block px-4 overflow-hidden",
-                                        item_radius_class,
+                                        "rounded-[14px]",
                                         "transition duration-300 ease-in-out hover:cursor-pointer",
-                                        item_size_class
+                                        "w-[clamp(80px,22vw,120px)] h-7"
                                     )}
                                 >
                                     <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap">
@@ -258,7 +661,6 @@ export function ViewSwitcherToolbar<T extends string>({
                                             style={custom_active_style}
                                             className={join_classes(
                                                 "flex flex-col items-center justify-center transition-all",
-                                                glyph_class,
                                                 text_class
                                             )}
                                         >
