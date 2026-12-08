@@ -34,6 +34,7 @@ const SCRUB_MAX_EDGE_OVERSHOOT_PX = 6
 const SCRUB_EDGE_RESISTANCE = 0.22
 const TAP_RELEASE_OUTSIDE_TOLERANCE_PX = 48
 const MIN_LIFT_DWELL_MS = 190
+const POINTER_CLICK_SUPPRESS_WINDOW_MS = 500
 
 const SNAP_SPRING_STIFFNESS = 380
 const SNAP_SPRING_DAMPING = 28
@@ -307,7 +308,7 @@ function BottomFloatingToolbar<T extends string>({
     const gesture_ref = useRef<ScrubGestureSession | null>(null)
     const cleanup_window_listeners_ref = useRef<(() => void) | null>(null)
     const suppress_next_click_ref = useRef(false)
-    const suppress_reset_raf_ref = useRef<number | null>(null)
+    const last_pointer_end_time_ref = useRef(-Infinity)
     const lift_started_at_ref = useRef(0)
     const lift_release_timer_ref = useRef<number | null>(null)
     const spring_ref = useRef<IndicatorSpringState>({
@@ -331,13 +332,6 @@ function BottomFloatingToolbar<T extends string>({
     const visual_index = preview_index ?? active_index
     const tab_count = views.length
     const last_visual_index_ref = useRef(visual_index)
-
-    const clear_suppress_click_raf = () => {
-        if (suppress_reset_raf_ref.current !== null) {
-            cancelAnimationFrame(suppress_reset_raf_ref.current)
-            suppress_reset_raf_ref.current = null
-        }
-    }
 
     const clear_lift_release_timer = () => {
         if (lift_release_timer_ref.current !== null) {
@@ -687,7 +681,6 @@ function BottomFloatingToolbar<T extends string>({
     useEffect(() => {
         return () => {
             detach_window_listeners()
-            clear_suppress_click_raf()
             clear_lift_release_timer()
             stop_spring(false, true)
             gesture_ref.current = null
@@ -722,11 +715,9 @@ function BottomFloatingToolbar<T extends string>({
         const will_switch = commit_intent && Boolean(target_view && target_view.id !== active_view_id)
 
         suppress_next_click_ref.current = true
-        clear_suppress_click_raf()
-        suppress_reset_raf_ref.current = requestAnimationFrame(() => {
-            suppress_next_click_ref.current = false
-            suppress_reset_raf_ref.current = null
-        })
+        if (timestamp !== undefined) {
+            last_pointer_end_time_ref.current = timestamp
+        }
 
         set_is_dragging(false)
         set_preview_index(null)
@@ -786,7 +777,7 @@ function BottomFloatingToolbar<T extends string>({
             finish_gesture(window_event.pointerId, true, window_event.timeStamp, window_event.clientY)
         }
         const on_window_pointer_cancel = (window_event: PointerEvent) => {
-            finish_gesture(window_event.pointerId, false)
+            finish_gesture(window_event.pointerId, false, window_event.timeStamp)
         }
         window.addEventListener("pointerup", on_window_pointer_up)
         window.addEventListener("pointercancel", on_window_pointer_cancel)
@@ -833,7 +824,7 @@ function BottomFloatingToolbar<T extends string>({
     }
 
     const handle_pointer_cancel = (event: ReactPointerEvent<HTMLDivElement>) => {
-        finish_gesture(event.pointerId, false)
+        finish_gesture(event.pointerId, false, event.timeStamp)
     }
 
     const track_style = {
@@ -905,8 +896,12 @@ function BottomFloatingToolbar<T extends string>({
                             onClick={(event) => {
                                 if (suppress_next_click_ref.current) {
                                     suppress_next_click_ref.current = false
-                                    clear_suppress_click_raf()
-                                    return
+                                    if (
+                                        Math.abs(event.timeStamp - last_pointer_end_time_ref.current) <
+                                        POINTER_CLICK_SUPPRESS_WINDOW_MS
+                                    ) {
+                                        return
+                                    }
                                 }
                                 const cell_width = measure_cell_width()
                                 begin_lift(event.timeStamp, cell_width, Math.max(0, active_index) * cell_width)
