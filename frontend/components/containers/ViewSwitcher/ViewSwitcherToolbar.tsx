@@ -11,7 +11,7 @@ import {
     resolve_toolbar_active_color,
     view_switcher_controller
 } from "./ViewSwitcherController"
-import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react"
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react"
 import type { UIKitEasing, UIKitNodeStyle, UIKitTransition, UIKitViewportPlacement } from "@/infra"
 import type { ToolbarColor, ToolbarLayout, View, ViewSwitcherToolbarProps } from "./types"
 import styles from "./ViewSwitcher.module.css"
@@ -32,20 +32,47 @@ const TOP_SAFE_AREA_EXTRA_INSET = 12
 const SCRUB_DRAG_THRESHOLD_PX = 6
 const SCRUB_MAX_EDGE_OVERSHOOT_PX = 6
 const SCRUB_EDGE_RESISTANCE = 0.22
-const SCRUB_MAX_VELOCITY_STRETCH = 0.055
+const TAP_RELEASE_OUTSIDE_TOLERANCE_PX = 48
+const MIN_LIFT_DWELL_MS = 190
+
+const SNAP_SPRING_STIFFNESS = 380
+const SNAP_SPRING_DAMPING = 28
+const DRAG_SPRING_STIFFNESS = 1400
+const DRAG_SPRING_DAMPING = 74
+const SPRING_MAX_SUBSTEP_S = 1 / 120
+const SPRING_MAX_FRAME_DT_S = 0.032
+const SPRING_MAX_VELOCITY_PX_S = 1800
+const SPRING_SETTLE_POS_EPSILON = 0.2
+const SPRING_SETTLE_VEL_EPSILON = 2
+const SPRING_MAX_VELOCITY_STRETCH = 0.065
+
+type SpringMode = "snap" | "drag"
+
+interface IndicatorSpringState {
+    active: boolean
+    x: number
+    vx: number
+    target_x: number
+    mode: SpringMode
+    last_time: number | null
+    raf_id: number | null
+}
 
 interface ScrubGestureSession {
     pointer_id: number
     start_x: number
     track_left: number
+    track_top: number
+    track_bottom: number
     cell_width: number
     max_x: number
     grab_offset_x: number
     is_dragging: boolean
-    last_x: number
-    last_time: number
-    smoothed_stretch: number
     current_target_index: number
+}
+
+function prefers_reduced_motion(): boolean {
+    return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
 }
 
 function clamp_index(index: number, count: number): number {
@@ -262,16 +289,26 @@ function BottomFloatingToolbar<T extends string>({
     const cleanup_window_listeners_ref = useRef<(() => void) | null>(null)
     const suppress_next_click_ref = useRef(false)
     const suppress_reset_raf_ref = useRef<number | null>(null)
-    const pending_release_flush_ref = useRef(false)
+    const lift_started_at_ref = useRef(0)
+    const lift_release_timer_ref = useRef<number | null>(null)
+    const spring_ref = useRef<IndicatorSpringState>({
+        active: false,
+        x: 0,
+        vx: 0,
+        target_x: 0,
+        mode: "snap",
+        last_time: null,
+        raf_id: null
+    })
 
-    const [scrub_index, set_scrub_index] = useState<number | null>(null)
+    const [preview_index, set_preview_index] = useState<number | null>(null)
     const [is_lifted, set_is_lifted] = useState(false)
     const [is_dragging, set_is_dragging] = useState(false)
-    const [pressed_index, set_pressed_index] = useState<number | null>(null)
 
     const active_index = views.findIndex((view) => view.id === active_view_id)
-    const visual_index = scrub_index ?? active_index
+    const visual_index = preview_index ?? active_index
     const tab_count = views.length
+    const last_committed_active_index_ref = useRef(active_index)
 
     const clear_suppress_click_raf = () => {
         if (suppress_reset_raf_ref.current !== null) {
@@ -280,9 +317,154 @@ function BottomFloatingToolbar<T extends string>({
         }
     }
 
+    const clear_lift_release_timer = () => {
+        if (lift_release_timer_ref.current !== null) {
+            window.clearTimeout(lift_release_timer_ref.current)
+            lift_release_timer_ref.current = null
+        }
+    }
+
     const detach_window_listeners = () => {
         cleanup_window_listeners_ref.current?.()
         cleanup_window_listeners_ref.current = null
+    }
+
+    const write_indicator_transform = (x: number, vx: number) => {
+        const indicator_el = indicator_ref.current
+        if (!indicator_el) return
+        const stretch = prefers_reduced_motion() ? 0 : Math.min(Math.abs(vx) * 0.00008, SPRING_MAX_VELOCITY_STRETCH)
+        if (stretch > 0.001) {
+            const scale_x = (1 + stretch).toFixed(4)
+            const scale_y = (1 - stretch * 0.45).toFixed(4)
+            indicator_el.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0) scale(${scale_x}, ${scale_y})`
+        } else {
+            indicator_el.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`
+        }
+    }
+
+    const stop_spring = (clear_inline_transform: boolean) => {
+        const spring = spring_ref.current
+        if (spring.raf_id !== null) {
+            cancelAnimationFrame(spring.raf_id)
+            spring.raf_id = null
+        }
+        spring.active = false
+        spring.vx = 0
+        spring.last_time = null
+        if (clear_inline_transform && indicator_ref.current) {
+            indicator_ref.current.style.transform = ""
+        }
+    }
+
+    const tick_spring = (timestamp: number) => {
+        const spring = spring_ref.current
+        spring.raf_id = null
+        if (!spring.active) return
+
+        const raw_dt_s = spring.last_time === null ? 1 / 60 : (timestamp - spring.last_time) / 1000
+        spring.last_time = timestamp
+        const clamped_dt_s = Math.min(Math.max(raw_dt_s, 0.001), SPRING_MAX_FRAME_DT_S)
+
+        const stiffness = spring.mode === "drag" ? DRAG_SPRING_STIFFNESS : SNAP_SPRING_STIFFNESS
+        const damping = spring.mode === "drag" ? DRAG_SPRING_DAMPING : SNAP_SPRING_DAMPING
+
+        let remaining = clamped_dt_s
+        while (remaining > 0) {
+            const step = Math.min(remaining, SPRING_MAX_SUBSTEP_S)
+            const accel = stiffness * (spring.target_x - spring.x) - damping * spring.vx
+            spring.vx += accel * step
+            spring.x += spring.vx * step
+            remaining -= step
+        }
+
+        const is_holding_drag = spring.mode === "drag" && gesture_ref.current?.is_dragging === true
+        const is_settled =
+            !is_holding_drag &&
+            Math.abs(spring.target_x - spring.x) < SPRING_SETTLE_POS_EPSILON &&
+            Math.abs(spring.vx) < SPRING_SETTLE_VEL_EPSILON
+
+        if (is_settled) {
+            spring.x = spring.target_x
+            stop_spring(true)
+            return
+        }
+
+        write_indicator_transform(spring.x, spring.vx)
+        spring.raf_id = requestAnimationFrame(tick_spring)
+    }
+
+    const spring_to = (target_x: number, mode: SpringMode, fallback_from_x?: number) => {
+        if (prefers_reduced_motion()) {
+            const spring = spring_ref.current
+            spring.x = target_x
+            spring.target_x = target_x
+            if (mode === "drag") {
+                stop_spring(false)
+                write_indicator_transform(target_x, 0)
+            } else {
+                stop_spring(true)
+            }
+            return
+        }
+
+        const spring = spring_ref.current
+        if (!spring.active && fallback_from_x !== undefined) {
+            spring.x = fallback_from_x
+            spring.vx = 0
+        }
+        spring.target_x = target_x
+        spring.mode = mode
+        spring.vx = Math.max(-SPRING_MAX_VELOCITY_PX_S, Math.min(SPRING_MAX_VELOCITY_PX_S, spring.vx))
+
+        const is_holding_drag = mode === "drag" && gesture_ref.current?.is_dragging === true
+        if (!is_holding_drag && !spring.active && Math.abs(spring.target_x - spring.x) < SPRING_SETTLE_POS_EPSILON) {
+            spring.x = target_x
+            return
+        }
+
+        spring.active = true
+        // Synchronously anchor inline transform so React updating --active-index in the same commit never jumps.
+        write_indicator_transform(spring.x, spring.vx)
+
+        if (spring.raf_id === null) {
+            spring.last_time = null
+            spring.raf_id = requestAnimationFrame(tick_spring)
+        }
+    }
+
+    const begin_lift = (timestamp: number) => {
+        clear_lift_release_timer()
+        lift_started_at_ref.current = timestamp
+        set_is_lifted(true)
+    }
+
+    const release_lift = (timestamp?: number) => {
+        clear_lift_release_timer()
+        if (timestamp === undefined || prefers_reduced_motion()) {
+            set_is_lifted(false)
+            return
+        }
+
+        const elapsed = Math.max(0, timestamp - lift_started_at_ref.current)
+        const remaining = MIN_LIFT_DWELL_MS - elapsed
+        if (remaining <= 0) {
+            set_is_lifted(false)
+            return
+        }
+
+        lift_release_timer_ref.current = window.setTimeout(() => {
+            lift_release_timer_ref.current = null
+            if (gesture_ref.current === null) {
+                set_is_lifted(false)
+            }
+        }, remaining)
+    }
+
+    const measure_cell_width = (): number => {
+        const track_el = track_ref.current
+        if (!track_el || tab_count <= 0) return 0
+        const width = track_el.getBoundingClientRect().width
+        return width > 0 ? width / tab_count : 0
     }
 
     const cancel_gesture = () => {
@@ -296,30 +478,36 @@ function BottomFloatingToolbar<T extends string>({
             track_el.releasePointerCapture(gesture.pointer_id)
         }
 
-        if (gesture.is_dragging) {
-            pending_release_flush_ref.current = true
-            set_is_dragging(false)
+        set_is_dragging(false)
+        set_preview_index(null)
+        release_lift()
+
+        const cell_width = measure_cell_width()
+        if (cell_width > 0 && active_index >= 0) {
+            spring_to(active_index * cell_width, "snap")
+        } else {
+            stop_spring(true)
         }
-        set_is_lifted(false)
-        set_scrub_index(null)
-        set_pressed_index(null)
     }
 
-    // Flush the drag-release transform right after CSS spring transition is re-enabled
-    // so the indicator smoothly springs from its exact pixel drag offset into the target slot.
+    // Animate external active_view_id transitions (page swipes, controller API, keyboard activation)
+    // through the same 1D spring when no pointer gesture owns the indicator.
     useLayoutEffect(() => {
-        if (is_dragging || !pending_release_flush_ref.current) return
-        pending_release_flush_ref.current = false
+        const prev_index = last_committed_active_index_ref.current
+        last_committed_active_index_ref.current = active_index
 
-        const indicator_el = indicator_ref.current
-        if (!indicator_el) return
+        if (prev_index === active_index || prev_index < 0 || active_index < 0) return
+        if (gesture_ref.current !== null) return
 
-        indicator_el.style.transition = ""
-        void indicator_el.offsetWidth
-        indicator_el.style.transform = ""
-        indicator_el.style.removeProperty("--drag-stretch-x")
-        indicator_el.style.removeProperty("--drag-stretch-y")
-    }, [is_dragging])
+        const cell_width = measure_cell_width()
+        if (cell_width <= 0) return
+
+        const target_x = active_index * cell_width
+        const spring = spring_ref.current
+        if (spring.active && Math.abs(spring.target_x - target_x) < 1) return
+
+        spring_to(target_x, "snap", prev_index * cell_width)
+    }, [active_index, tab_count])
 
     useEffect(() => {
         if (!interactive || !visible) {
@@ -329,45 +517,25 @@ function BottomFloatingToolbar<T extends string>({
 
     useEffect(() => {
         cancel_gesture()
+        stop_spring(true)
     }, [tab_count])
 
     useEffect(() => {
         return () => {
             detach_window_listeners()
             clear_suppress_click_raf()
+            clear_lift_release_timer()
+            stop_spring(false)
             gesture_ref.current = null
         }
     }, [])
 
-    const apply_indicator_drag_transform = (
-        gesture: ScrubGestureSession,
-        client_x: number,
-        timestamp: number
-    ): number => {
-        const raw_x = client_x - gesture.track_left - gesture.grab_offset_x
-        const resisted_x = apply_edge_resistance(raw_x, 0, gesture.max_x)
-
-        const dt = Math.max(timestamp - gesture.last_time, 8)
-        const velocity = (resisted_x - gesture.last_x) / dt
-        const raw_stretch = Math.min(Math.abs(velocity) * 0.04, SCRUB_MAX_VELOCITY_STRETCH)
-        const smoothed_stretch = gesture.smoothed_stretch * 0.55 + raw_stretch * 0.45
-
-        gesture.last_x = resisted_x
-        gesture.last_time = timestamp
-        gesture.smoothed_stretch = smoothed_stretch
-
-        const indicator_el = indicator_ref.current
-        if (indicator_el) {
-            indicator_el.style.transform = `translate3d(${resisted_x}px, 0, 0)`
-            indicator_el.style.setProperty("--drag-stretch-x", (1 + smoothed_stretch).toFixed(4))
-            indicator_el.style.setProperty("--drag-stretch-y", (1 - smoothed_stretch * 0.45).toFixed(4))
-        }
-
-        const pill_center_x = raw_x + gesture.cell_width / 2
-        return clamp_index(Math.floor(pill_center_x / gesture.cell_width), tab_count)
-    }
-
-    const finish_gesture = (pointer_id: number, should_commit: boolean) => {
+    const finish_gesture = (
+        pointer_id: number,
+        should_commit: boolean,
+        timestamp?: number,
+        release_client_y?: number
+    ) => {
         const gesture = gesture_ref.current
         if (!gesture || gesture.pointer_id !== pointer_id) return
         gesture_ref.current = null
@@ -378,31 +546,37 @@ function BottomFloatingToolbar<T extends string>({
             track_el.releasePointerCapture(pointer_id)
         }
 
-        if (gesture.is_dragging) {
-            suppress_next_click_ref.current = true
-            clear_suppress_click_raf()
-            suppress_reset_raf_ref.current = requestAnimationFrame(() => {
-                suppress_next_click_ref.current = false
-                suppress_reset_raf_ref.current = null
-            })
+        const within_tap_release_zone =
+            gesture.is_dragging ||
+            release_client_y === undefined ||
+            (release_client_y >= gesture.track_top - TAP_RELEASE_OUTSIDE_TOLERANCE_PX &&
+                release_client_y <= gesture.track_bottom + TAP_RELEASE_OUTSIDE_TOLERANCE_PX)
 
-            pending_release_flush_ref.current = true
-            set_is_dragging(false)
-            set_is_lifted(false)
-            set_scrub_index(null)
-            set_pressed_index(null)
+        const commit_intent = should_commit && within_tap_release_zone
+        const target_index = commit_intent ? gesture.current_target_index : active_index
+        const target_view = target_index >= 0 ? views[target_index] : undefined
+        const will_switch = commit_intent && Boolean(target_view && target_view.id !== active_view_id)
 
-            if (should_commit) {
-                const target_view = views[gesture.current_target_index]
-                if (target_view && target_view.id !== active_view_id) {
-                    on_view_select(target_view.id)
-                }
-            }
-            return
+        suppress_next_click_ref.current = true
+        clear_suppress_click_raf()
+        suppress_reset_raf_ref.current = requestAnimationFrame(() => {
+            suppress_next_click_ref.current = false
+            suppress_reset_raf_ref.current = null
+        })
+
+        set_is_dragging(false)
+        set_preview_index(null)
+        release_lift(should_commit ? timestamp : undefined)
+
+        if (target_index >= 0) {
+            spring_to(target_index * gesture.cell_width, "snap")
+        } else {
+            stop_spring(true)
         }
 
-        set_is_lifted(false)
-        set_pressed_index(null)
+        if (will_switch && target_view) {
+            on_view_select(target_view.id)
+        }
     }
 
     const handle_pointer_down = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -419,31 +593,32 @@ function BottomFloatingToolbar<T extends string>({
         const cell_width = rect.width / tab_count
         const local_x = event.clientX - rect.left
         const hit_index = clamp_index(Math.floor(local_x / cell_width), tab_count)
+        if (hit_index < 0) return
+
         const started_on_active = hit_index === active_index && active_index >= 0
-        const start_pill_x = Math.max(0, active_index) * cell_width
+        const current_slot_x = Math.max(0, active_index) * cell_width
 
         gesture_ref.current = {
             pointer_id: event.pointerId,
             start_x: event.clientX,
             track_left: rect.left,
+            track_top: rect.top,
+            track_bottom: rect.bottom,
             cell_width,
             max_x: Math.max(0, (tab_count - 1) * cell_width),
-            grab_offset_x: started_on_active ? local_x - start_pill_x : cell_width / 2,
+            grab_offset_x: started_on_active ? local_x - current_slot_x : cell_width / 2,
             is_dragging: false,
-            last_x: start_pill_x,
-            last_time: event.timeStamp,
-            smoothed_stretch: 0,
-            current_target_index: active_index
+            current_target_index: hit_index
         }
 
-        if (started_on_active) {
-            set_is_lifted(true)
-        } else if (hit_index >= 0) {
-            set_pressed_index(hit_index)
-        }
+        // Immediately lift and glide the pill to the pressed tab on touch/pointer down
+        // so both long-presses and immediate drags animate smoothly without teleporting.
+        begin_lift(event.timeStamp)
+        set_preview_index(hit_index)
+        spring_to(hit_index * cell_width, "snap", current_slot_x)
 
         const on_window_pointer_up = (window_event: PointerEvent) => {
-            finish_gesture(window_event.pointerId, true)
+            finish_gesture(window_event.pointerId, true, window_event.timeStamp, window_event.clientY)
         }
         const on_window_pointer_cancel = (window_event: PointerEvent) => {
             finish_gesture(window_event.pointerId, false)
@@ -464,12 +639,6 @@ function BottomFloatingToolbar<T extends string>({
             if (Math.abs(event.clientX - gesture.start_x) < SCRUB_DRAG_THRESHOLD_PX) return
 
             gesture.is_dragging = true
-            gesture.last_x = apply_edge_resistance(
-                event.clientX - gesture.track_left - gesture.grab_offset_x,
-                0,
-                gesture.max_x
-            )
-            gesture.last_time = event.timeStamp
             const track_el = track_ref.current
             if (track_el && !track_el.hasPointerCapture(event.pointerId)) {
                 try {
@@ -478,39 +647,28 @@ function BottomFloatingToolbar<T extends string>({
                     // Pointer capture may fail if pointer already lifted; window listeners remain active.
                 }
             }
-
-            const indicator_el = indicator_ref.current
-            if (indicator_el) {
-                indicator_el.style.transition = "none"
-            }
-
             set_is_dragging(true)
-            set_is_lifted(true)
-            set_pressed_index(null)
         }
 
-        const next_index = apply_indicator_drag_transform(gesture, event.clientX, event.timeStamp)
+        const raw_x = event.clientX - gesture.track_left - gesture.grab_offset_x
+        const resisted_x = apply_edge_resistance(raw_x, 0, gesture.max_x)
+        spring_to(resisted_x, "drag")
+
+        const pill_center_x = raw_x + gesture.cell_width / 2
+        const next_index = clamp_index(Math.floor(pill_center_x / gesture.cell_width), tab_count)
         if (next_index >= 0 && next_index !== gesture.current_target_index) {
             gesture.current_target_index = next_index
-            set_scrub_index(next_index)
+            set_preview_index(next_index)
             trigger_selection_haptic()
         }
     }
 
     const handle_pointer_up = (event: ReactPointerEvent<HTMLDivElement>) => {
-        finish_gesture(event.pointerId, true)
+        finish_gesture(event.pointerId, true, event.timeStamp, event.clientY)
     }
 
     const handle_pointer_cancel = (event: ReactPointerEvent<HTMLDivElement>) => {
         finish_gesture(event.pointerId, false)
-    }
-
-    const handle_click_capture = (event: ReactMouseEvent<HTMLDivElement>) => {
-        if (!suppress_next_click_ref.current) return
-        suppress_next_click_ref.current = false
-        clear_suppress_click_raf()
-        event.preventDefault()
-        event.stopPropagation()
     }
 
     const track_style = {
@@ -539,12 +697,10 @@ function BottomFloatingToolbar<T extends string>({
                 onPointerMove={handle_pointer_move}
                 onPointerUp={handle_pointer_up}
                 onPointerCancel={handle_pointer_cancel}
-                onClickCapture={handle_click_capture}
             >
                 <div
                     ref={indicator_ref}
                     aria-hidden="true"
-                    data-dragging={is_dragging ? "true" : undefined}
                     data-lifted={is_lifted ? "true" : undefined}
                     data-hidden={visual_index < 0 ? "true" : undefined}
                     className={styles["bottom-toolbar-indicator"]}
@@ -556,7 +712,6 @@ function BottomFloatingToolbar<T extends string>({
                     const is_committed_active = view.id === active_view_id
                     const is_visual_active = index === visual_index
                     const is_lifted_target = is_lifted && is_visual_active
-                    const is_item_pressed = !is_dragging && pressed_index === index
 
                     const custom_active_style =
                         is_visual_active && active_color
@@ -579,16 +734,22 @@ function BottomFloatingToolbar<T extends string>({
                             role="tab"
                             aria-selected={is_visual_active}
                             data-active={is_visual_active ? "true" : undefined}
-                            data-pressed={is_item_pressed ? "true" : undefined}
                             data-lifted-target={is_lifted_target ? "true" : undefined}
                             className={styles["bottom-toolbar-item"]}
                             disabled={!interactive}
-                            onClick={() => {
+                            onClick={(event) => {
+                                if (suppress_next_click_ref.current) {
+                                    suppress_next_click_ref.current = false
+                                    clear_suppress_click_raf()
+                                    return
+                                }
+                                begin_lift(event.timeStamp)
+                                release_lift(event.timeStamp)
                                 if (is_committed_active) return
                                 on_view_select(view.id)
                             }}
                         >
-                            <HapticContainer disabled={!interactive || is_committed_active}>
+                            <HapticContainer disabled={!interactive || is_dragging || is_committed_active}>
                                 <span
                                     style={custom_active_style}
                                     className={join_classes(
