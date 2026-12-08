@@ -52,6 +52,7 @@
 .bottom-toolbar-shell {
     padding: 4px;
     border-radius: 9999px;
+    touch-action: none;
     border: 1px solid rgba(0, 0, 0, 0.08);
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(245, 245, 245, 0.68) 100%);
     -webkit-backdrop-filter: blur(18px) saturate(1.4);

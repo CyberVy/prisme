@@ -299,7 +299,15 @@ export class SwipeTransitionEngine<T extends string> {
         this.unbind()
 
         const swipe_gesture = create_swipe_gesture({
-            enabled: (direction) => {
+            enabled: (direction, event) => {
+                const target_el =
+                    event.target instanceof Element
+                        ? event.target
+                        : event.target instanceof Node
+                          ? event.target.parentElement
+                          : null
+                if (target_el?.closest("[data-viewswitcher-toolbar]")) return false
+
                 if (this.state.phase !== "idle" || shared_scroll_barrier.is_active()) return false
                 if (view_switcher_controller.is_transition_locked()) return false
                 if (is_in_overscroll()) return false

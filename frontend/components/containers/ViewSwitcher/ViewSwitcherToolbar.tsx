@@ -502,6 +502,7 @@ function BottomFloatingToolbar<T extends string>({
 
     return (
         <div
+            data-viewswitcher-toolbar="true"
             className={join_classes(
                 styles["viewswitcher-toolbar-bottom"],
                 "fixed left-1/2 -translate-x-1/2 z-50 flex items-center",
@@ -509,7 +510,6 @@ function BottomFloatingToolbar<T extends string>({
                 styles["viewswitcher-toolbar"],
                 !visible && styles["toolbar-hidden"]
             )}
-            onTouchStart={(event) => event.stopPropagation()}
         >
             <div
                 ref={track_ref}
@@ -613,6 +613,7 @@ function TopFloatingToolbar<T extends string>({
 }: ViewSwitcherToolbarProps<T>) {
     return (
         <div
+            data-viewswitcher-toolbar="true"
             className={join_classes(
                 styles["viewswitcher-toolbar-top"],
                 "fixed left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5",
