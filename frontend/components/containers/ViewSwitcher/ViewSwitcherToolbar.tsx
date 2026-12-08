@@ -959,7 +959,7 @@ function BottomFloatingToolbar<T extends string>({
                                     on_view_select(view.id)
                                 }}
                             >
-                                <HapticContainer disabled={!interactive || is_dragging || is_committed_active}>
+                                <HapticContainer disabled={!interactive || is_dragging}>
                                     <span aria-hidden="true" className="absolute inset-0 rounded-full" />
                                     <span
                                         ref={(node) => {
