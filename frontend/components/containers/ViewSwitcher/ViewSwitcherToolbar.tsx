@@ -939,12 +939,8 @@ function BottomFloatingToolbar<T extends string>({
                                     if (pending_tap_view_id_ref.current === view.id) {
                                         pending_tap_view_id_ref.current = null
                                         suppress_next_click_ref.current = false
-                                        // Commit on the next task so React does not synchronously disable
-                                        // HapticContainer's <input switch> before <label> activation runs.
-                                        window.setTimeout(() => {
-                                            set_preview_index(null)
-                                            on_view_select(view.id)
-                                        }, 0)
+                                        set_preview_index(null)
+                                        on_view_select(view.id)
                                         return
                                     }
                                     if (suppress_next_click_ref.current) {
@@ -960,10 +956,10 @@ function BottomFloatingToolbar<T extends string>({
                                     begin_lift(event.timeStamp, cell_width, Math.max(0, active_index) * cell_width)
                                     release_lift(event.timeStamp)
                                     if (is_committed_active) return
-                                    window.setTimeout(() => on_view_select(view.id), 0)
+                                    on_view_select(view.id)
                                 }}
                             >
-                                <HapticContainer disabled={!interactive || is_dragging || is_committed_active}>
+                                <HapticContainer disabled={!interactive || is_dragging}>
                                     <span aria-hidden="true" className="absolute inset-0 rounded-full" />
                                     <span
                                         ref={(node) => {
