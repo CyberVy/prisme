@@ -32,7 +32,6 @@ const TOP_SAFE_AREA_EXTRA_INSET = 12
 const SCRUB_DRAG_THRESHOLD_PX = 6
 const SCRUB_MAX_EDGE_OVERSHOOT_PX = 6
 const SCRUB_EDGE_RESISTANCE = 0.22
-const TAP_RELEASE_OUTSIDE_TOLERANCE_PX = 48
 const MIN_LIFT_DWELL_MS = 190
 const POINTER_CLICK_SUPPRESS_WINDOW_MS = 500
 
@@ -313,6 +312,7 @@ function BottomFloatingToolbar<T extends string>({
     const cleanup_window_listeners_ref = useRef<(() => void) | null>(null)
     const suppress_next_click_ref = useRef(false)
     const last_pointer_end_time_ref = useRef(-Infinity)
+    const pending_tap_view_id_ref = useRef<T | null>(null)
     const lift_started_at_ref = useRef(0)
     const lift_release_timer_ref = useRef<number | null>(null)
     const spring_ref = useRef<IndicatorSpringState>({
@@ -643,8 +643,16 @@ function BottomFloatingToolbar<T extends string>({
     }
 
     const cancel_gesture = () => {
+        const had_pending_tap = pending_tap_view_id_ref.current !== null
+        pending_tap_view_id_ref.current = null
+
         const gesture = gesture_ref.current
-        if (!gesture) return
+        if (!gesture) {
+            if (had_pending_tap) {
+                set_preview_index(null)
+            }
+            return
+        }
         gesture_ref.current = null
         detach_window_listeners()
 
@@ -697,6 +705,7 @@ function BottomFloatingToolbar<T extends string>({
         return () => {
             detach_window_listeners()
             clear_lift_release_timer()
+            pending_tap_view_id_ref.current = null
             stop_spring(false, true)
             gesture_ref.current = null
         }
@@ -721,8 +730,7 @@ function BottomFloatingToolbar<T extends string>({
         const within_tap_release_zone =
             gesture.is_dragging ||
             release_client_y === undefined ||
-            (release_client_y >= gesture.track_top - TAP_RELEASE_OUTSIDE_TOLERANCE_PX &&
-                release_client_y <= gesture.track_bottom + TAP_RELEASE_OUTSIDE_TOLERANCE_PX)
+            (release_client_y >= gesture.track_top && release_client_y <= gesture.track_bottom)
 
         const commit_intent = should_commit && within_tap_release_zone
         const target_index = commit_intent ? gesture.current_target_index : active_index
@@ -735,26 +743,39 @@ function BottomFloatingToolbar<T extends string>({
         }
 
         set_is_dragging(false)
-        set_preview_index(null)
         release_lift(should_commit ? timestamp : undefined)
 
         if (gesture.is_dragging) {
+            pending_tap_view_id_ref.current = null
+            set_preview_index(null)
             if (target_index >= 0) {
                 spring_to(target_index * gesture.cell_width, "snap", undefined, gesture.cell_width)
             } else {
                 stop_spring(true, true)
             }
+            if (will_switch && target_view) {
+                on_view_select(target_view.id)
+            }
+            return
         }
 
         if (will_switch && target_view) {
-            on_view_select(target_view.id)
+            // Defer non-drag view switches to the native click so iOS Safari does not
+            // cancel HapticContainer's <label><input switch> activation on window.scrollTo.
+            pending_tap_view_id_ref.current = target_view.id
+            return
         }
+
+        pending_tap_view_id_ref.current = null
+        set_preview_index(null)
     }
 
     const handle_pointer_down = (event: ReactPointerEvent<HTMLDivElement>) => {
         if (!interactive || !visible || tab_count === 0) return
         if (event.pointerType === "mouse" && event.button !== 0) return
         if (gesture_ref.current !== null) return
+
+        pending_tap_view_id_ref.current = null
 
         const track_el = track_ref.current
         if (!track_el) return
@@ -915,6 +936,13 @@ function BottomFloatingToolbar<T extends string>({
                                 className={styles["bottom-toolbar-item"]}
                                 disabled={!interactive}
                                 onClick={(event) => {
+                                    if (pending_tap_view_id_ref.current === view.id) {
+                                        pending_tap_view_id_ref.current = null
+                                        suppress_next_click_ref.current = false
+                                        set_preview_index(null)
+                                        on_view_select(view.id)
+                                        return
+                                    }
                                     if (suppress_next_click_ref.current) {
                                         suppress_next_click_ref.current = false
                                         if (
