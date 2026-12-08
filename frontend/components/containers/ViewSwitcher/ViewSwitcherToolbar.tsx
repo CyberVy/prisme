@@ -464,7 +464,7 @@ function BottomFloatingToolbar<T extends string>({
             spring.x = spring.target_x
             spring.vx = 0
             if (indicator_ref.current && indicator_ref.current.style.transform !== "") {
-                indicator_ref.current.style.transform = ""
+                write_indicator_transform(spring.x, 0)
             }
         } else {
             write_indicator_transform(spring.x, spring.vx)
@@ -822,6 +822,7 @@ function BottomFloatingToolbar<T extends string>({
                 onPointerMove={handle_pointer_move}
                 onPointerUp={handle_pointer_up}
                 onPointerCancel={handle_pointer_cancel}
+                onContextMenu={(event) => event.preventDefault()}
             >
                 <div
                     ref={indicator_ref}
