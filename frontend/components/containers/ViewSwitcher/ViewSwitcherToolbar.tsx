@@ -46,8 +46,10 @@ const LIFT_DOWN_STIFFNESS = 220
 const LIFT_DOWN_DAMPING = 26
 const LIFT_RETAP_IMPULSE = -20
 const LIFT_RETAP_THRESHOLD = 0.25
-const PILL_LIFT_SCALE_X = 0.06
-const PILL_LIFT_SCALE_Y = 0.08
+const SHELL_LIFT_SCALE_X = 0.028
+const SHELL_LIFT_SCALE_Y = 0.04
+const PILL_LIFT_SCALE_X = 0.05
+const PILL_LIFT_SCALE_Y = 0.06
 const SPRING_MAX_SUBSTEP_S = 1 / 120
 const SPRING_MAX_FRAME_DT_S = 0.032
 const SPRING_MAX_VELOCITY_PX_S = 1800
@@ -78,7 +80,8 @@ interface IndicatorSpringState {
 interface ScrubGestureSession {
     pointer_id: number
     start_x: number
-    track_left: number
+    track_center_x: number
+    track_width: number
     track_top: number
     track_bottom: number
     cell_width: number
@@ -300,6 +303,7 @@ function BottomFloatingToolbar<T extends string>({
     active_color,
     on_view_select
 }: ViewSwitcherToolbarProps<T>) {
+    const shell_ref = useRef<HTMLDivElement | null>(null)
     const track_ref = useRef<HTMLDivElement | null>(null)
     const indicator_ref = useRef<HTMLDivElement | null>(null)
     const indicator_pill_ref = useRef<HTMLDivElement | null>(null)
@@ -381,9 +385,20 @@ function BottomFloatingToolbar<T extends string>({
     }
 
     const write_pill_lift_visuals = (lift: number) => {
+        const shell_el = shell_ref.current
         const pill_el = indicator_pill_ref.current
         const glow_el = indicator_glow_ref.current
         const reduced = prefers_reduced_motion()
+
+        if (shell_el) {
+            if (!reduced && lift > 0.001) {
+                const scale_x = (1 + lift * SHELL_LIFT_SCALE_X).toFixed(4)
+                const scale_y = (1 + lift * SHELL_LIFT_SCALE_Y).toFixed(4)
+                shell_el.style.transform = `scale(${scale_x}, ${scale_y})`
+            } else if (shell_el.style.transform !== "") {
+                shell_el.style.transform = ""
+            }
+        }
 
         if (pill_el) {
             if (!reduced && lift > 0.001) {
@@ -512,7 +527,7 @@ function BottomFloatingToolbar<T extends string>({
     const measure_cell_width = (): number => {
         const track_el = track_ref.current
         if (!track_el || tab_count <= 0) return 0
-        const width = track_el.getBoundingClientRect().width
+        const width = track_el.offsetWidth || track_el.getBoundingClientRect().width
         return width > 0 ? width / tab_count : 0
     }
 
@@ -745,10 +760,13 @@ function BottomFloatingToolbar<T extends string>({
         if (!track_el) return
 
         const rect = track_el.getBoundingClientRect()
-        if (rect.width <= 0) return
+        const track_width = track_el.offsetWidth || rect.width
+        if (track_width <= 0 || rect.width <= 0) return
 
-        const cell_width = rect.width / tab_count
-        const local_x = event.clientX - rect.left
+        const track_center_x = rect.left + rect.width / 2
+        const current_scale_x = rect.width / track_width
+        const cell_width = track_width / tab_count
+        const local_x = (event.clientX - track_center_x) / current_scale_x + track_width / 2
         const hit_index = clamp_index(Math.floor(local_x / cell_width), tab_count)
         if (hit_index < 0) return
 
@@ -758,7 +776,8 @@ function BottomFloatingToolbar<T extends string>({
         gesture_ref.current = {
             pointer_id: event.pointerId,
             start_x: event.clientX,
-            track_left: rect.left,
+            track_center_x,
+            track_width,
             track_top: rect.top,
             track_bottom: rect.bottom,
             cell_width,
@@ -806,7 +825,9 @@ function BottomFloatingToolbar<T extends string>({
             set_is_dragging(true)
         }
 
-        const raw_x = event.clientX - gesture.track_left - gesture.grab_offset_x
+        const current_scale_x = prefers_reduced_motion() ? 1 : 1 + spring_ref.current.lift * SHELL_LIFT_SCALE_X
+        const local_x = (event.clientX - gesture.track_center_x) / current_scale_x + gesture.track_width / 2
+        const raw_x = local_x - gesture.grab_offset_x
         const resisted_x = apply_edge_resistance(raw_x, 0, gesture.max_x)
         spring_to(resisted_x, "drag", gesture.current_target_index * gesture.cell_width, gesture.cell_width)
 
@@ -837,109 +858,110 @@ function BottomFloatingToolbar<T extends string>({
             ref={attach_touch_bubble_guard}
             className={join_classes(
                 styles["viewswitcher-toolbar-bottom"],
-                "fixed left-1/2 -translate-x-1/2 z-50 flex items-center",
-                styles["bottom-toolbar-shell"],
+                "fixed left-1/2 -translate-x-1/2 z-50",
                 styles["viewswitcher-toolbar"],
                 !visible && styles["toolbar-hidden"]
             )}
         >
-            <div
-                ref={track_ref}
-                role="tablist"
-                aria-orientation="horizontal"
-                style={track_style}
-                className={styles["bottom-toolbar-track"]}
-                onPointerDown={handle_pointer_down}
-                onPointerMove={handle_pointer_move}
-                onPointerUp={handle_pointer_up}
-                onPointerCancel={handle_pointer_cancel}
-                onContextMenu={(event) => event.preventDefault()}
-            >
+            <div ref={shell_ref} className={join_classes("flex items-center", styles["bottom-toolbar-shell"])}>
                 <div
-                    ref={indicator_ref}
-                    aria-hidden="true"
-                    data-hidden={visual_index < 0 ? "true" : undefined}
-                    className={styles["bottom-toolbar-indicator"]}
+                    ref={track_ref}
+                    role="tablist"
+                    aria-orientation="horizontal"
+                    style={track_style}
+                    className={styles["bottom-toolbar-track"]}
+                    onPointerDown={handle_pointer_down}
+                    onPointerMove={handle_pointer_move}
+                    onPointerUp={handle_pointer_up}
+                    onPointerCancel={handle_pointer_cancel}
+                    onContextMenu={(event) => event.preventDefault()}
                 >
-                    <div ref={indicator_pill_ref} className={styles["bottom-toolbar-indicator-pill"]}>
-                        <div ref={indicator_glow_ref} className={styles["bottom-toolbar-indicator-glow"]} />
+                    <div
+                        ref={indicator_ref}
+                        aria-hidden="true"
+                        data-hidden={visual_index < 0 ? "true" : undefined}
+                        className={styles["bottom-toolbar-indicator"]}
+                    >
+                        <div ref={indicator_pill_ref} className={styles["bottom-toolbar-indicator-pill"]}>
+                            <div ref={indicator_glow_ref} className={styles["bottom-toolbar-indicator-glow"]} />
+                        </div>
                     </div>
-                </div>
 
-                {views.map((view, index) => {
-                    const is_committed_active = view.id === active_view_id
-                    const is_visual_active = index === visual_index
+                    {views.map((view, index) => {
+                        const is_committed_active = view.id === active_view_id
+                        const is_visual_active = index === visual_index
 
-                    const custom_active_style =
-                        is_visual_active && active_color
-                            ? ({
-                                  "--viewswitcher-active-light": active_color.light,
-                                  "--viewswitcher-active-dark": active_color.dark
-                              } as CSSProperties)
-                            : undefined
+                        const custom_active_style =
+                            is_visual_active && active_color
+                                ? ({
+                                      "--viewswitcher-active-light": active_color.light,
+                                      "--viewswitcher-active-dark": active_color.dark
+                                  } as CSSProperties)
+                                : undefined
 
-                    const text_class = is_visual_active
-                        ? active_color
-                            ? styles["toolbar-item-active-custom"]
-                            : "text-ui-label-strong"
-                        : "text-ui-label-secondary"
+                        const text_class = is_visual_active
+                            ? active_color
+                                ? styles["toolbar-item-active-custom"]
+                                : "text-ui-label-strong"
+                            : "text-ui-label-secondary"
 
-                    return (
-                        <button
-                            key={view.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={is_visual_active}
-                            data-active={is_visual_active ? "true" : undefined}
-                            className={styles["bottom-toolbar-item"]}
-                            disabled={!interactive}
-                            onClick={(event) => {
-                                if (suppress_next_click_ref.current) {
-                                    suppress_next_click_ref.current = false
-                                    if (
-                                        Math.abs(event.timeStamp - last_pointer_end_time_ref.current) <
-                                        POINTER_CLICK_SUPPRESS_WINDOW_MS
-                                    ) {
-                                        return
+                        return (
+                            <button
+                                key={view.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={is_visual_active}
+                                data-active={is_visual_active ? "true" : undefined}
+                                className={styles["bottom-toolbar-item"]}
+                                disabled={!interactive}
+                                onClick={(event) => {
+                                    if (suppress_next_click_ref.current) {
+                                        suppress_next_click_ref.current = false
+                                        if (
+                                            Math.abs(event.timeStamp - last_pointer_end_time_ref.current) <
+                                            POINTER_CLICK_SUPPRESS_WINDOW_MS
+                                        ) {
+                                            return
+                                        }
                                     }
-                                }
-                                const cell_width = measure_cell_width()
-                                begin_lift(event.timeStamp, cell_width, Math.max(0, active_index) * cell_width)
-                                release_lift(event.timeStamp)
-                                if (is_committed_active) return
-                                on_view_select(view.id)
-                            }}
-                        >
-                            <HapticContainer disabled={!interactive || is_dragging || is_committed_active}>
-                                <span
-                                    ref={(node) => {
-                                        item_content_refs.current[index] = node
-                                    }}
-                                    style={custom_active_style}
-                                    className={join_classes(
-                                        styles["bottom-toolbar-item-content"],
-                                        "[&_svg]:!size-[22px]",
-                                        text_class
-                                    )}
-                                >
-                                    {view.icon}
-                                    {view.label && (
-                                        <span
-                                            className={join_classes(
-                                                "max-w-full truncate font-medium leading-none",
-                                                view.icon
-                                                    ? "text-[10px] tracking-[-0.01em]"
-                                                    : "text-xs tracking-[-0.01em]"
-                                            )}
-                                        >
-                                            {view.label}
-                                        </span>
-                                    )}
-                                </span>
-                            </HapticContainer>
-                        </button>
-                    )
-                })}
+                                    const cell_width = measure_cell_width()
+                                    begin_lift(event.timeStamp, cell_width, Math.max(0, active_index) * cell_width)
+                                    release_lift(event.timeStamp)
+                                    if (is_committed_active) return
+                                    on_view_select(view.id)
+                                }}
+                            >
+                                <HapticContainer disabled={!interactive || is_dragging || is_committed_active}>
+                                    <span
+                                        ref={(node) => {
+                                            item_content_refs.current[index] = node
+                                        }}
+                                        style={custom_active_style}
+                                        className={join_classes(
+                                            styles["bottom-toolbar-item-content"],
+                                            "[&_svg]:!size-[22px]",
+                                            text_class
+                                        )}
+                                    >
+                                        {view.icon}
+                                        {view.label && (
+                                            <span
+                                                className={join_classes(
+                                                    "max-w-full truncate font-medium leading-none",
+                                                    view.icon
+                                                        ? "text-[10px] tracking-[-0.01em]"
+                                                        : "text-xs tracking-[-0.01em]"
+                                                )}
+                                            >
+                                                {view.label}
+                                            </span>
+                                        )}
+                                    </span>
+                                </HapticContainer>
+                            </button>
+                        )
+                    })}
+                </div>
             </div>
         </div>
     )
