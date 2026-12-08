@@ -44,9 +44,9 @@ function write_lift_scale(
     if (!reduced && lift > 0.001) {
         const scale_x = (1 + lift * scale_x_delta).toFixed(4)
         const scale_y = (1 + lift * scale_y_delta).toFixed(4)
-        el.style.transform = `scale(${scale_x}, ${scale_y})`
-    } else if (el.style.transform !== "") {
-        el.style.transform = ""
+        el.style.scale = `${scale_x} ${scale_y}`
+    } else if (el.style.scale !== "") {
+        el.style.scale = ""
     }
 }
 

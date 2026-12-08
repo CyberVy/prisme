@@ -290,6 +290,7 @@ function BottomFloatingToolbar<T extends string>({
     const visual_index = preview_index ?? active_index
     const tab_count = views.length
 
+    const shell_ref = useRef<HTMLDivElement | null>(null)
     const track_ref = useRef<HTMLDivElement | null>(null)
     const spring_ref = useRef<BottomToolbarSpring | null>(null)
     const gesture_ref = useRef<ScrubGestureSession | null>(null)
@@ -463,10 +464,17 @@ function BottomFloatingToolbar<T extends string>({
     }, [interactive, visible])
 
     useEffect(() => {
+        const shell_el = shell_ref.current
+        get_spring().targets.shell = shell_el
+        const cleanup_touch_guard = attach_touch_bubble_guard(shell_el)
         return () => {
+            cleanup_touch_guard?.()
             pending_tap_view_id_ref.current = null
             take_active_gesture()
-            spring_ref.current?.dispose()
+            if (spring_ref.current) {
+                spring_ref.current.targets.shell = null
+                spring_ref.current.dispose()
+            }
         }
     }, [])
 
@@ -590,138 +598,126 @@ function BottomFloatingToolbar<T extends string>({
 
     return (
         <div
-            ref={attach_touch_bubble_guard}
+            ref={shell_ref}
             className={join_classes(
                 styles["viewswitcher-toolbar-bottom"],
-                "fixed left-1/2 -translate-x-1/2 z-50",
+                "fixed left-1/2 -translate-x-1/2 z-50 flex items-center",
+                styles["bottom-toolbar-shell"],
                 styles["viewswitcher-toolbar"],
                 !visible && styles["toolbar-hidden"]
             )}
         >
             <div
-                ref={(node) => {
-                    get_spring().targets.shell = node
-                }}
-                className={join_classes("flex items-center", styles["bottom-toolbar-shell"])}
+                ref={track_ref}
+                role="tablist"
+                aria-orientation="horizontal"
+                style={track_style}
+                className={styles["bottom-toolbar-track"]}
+                onPointerDown={handle_pointer_down}
+                onPointerMove={handle_pointer_move}
+                onPointerUp={handle_pointer_up}
+                onPointerCancel={handle_pointer_cancel}
+                onContextMenu={(event) => event.preventDefault()}
             >
                 <div
-                    ref={track_ref}
-                    role="tablist"
-                    aria-orientation="horizontal"
-                    style={track_style}
-                    className={styles["bottom-toolbar-track"]}
-                    onPointerDown={handle_pointer_down}
-                    onPointerMove={handle_pointer_move}
-                    onPointerUp={handle_pointer_up}
-                    onPointerCancel={handle_pointer_cancel}
-                    onContextMenu={(event) => event.preventDefault()}
+                    ref={(node) => {
+                        get_spring().targets.indicator = node
+                    }}
+                    aria-hidden="true"
+                    data-hidden={visual_index < 0 ? "true" : undefined}
+                    className={styles["bottom-toolbar-indicator"]}
                 >
                     <div
                         ref={(node) => {
-                            get_spring().targets.indicator = node
+                            get_spring().targets.indicator_pill = node
                         }}
-                        aria-hidden="true"
-                        data-hidden={visual_index < 0 ? "true" : undefined}
-                        className={styles["bottom-toolbar-indicator"]}
+                        className={styles["bottom-toolbar-indicator-pill"]}
                     >
                         <div
                             ref={(node) => {
-                                get_spring().targets.indicator_pill = node
+                                get_spring().targets.indicator_glow = node
                             }}
-                            className={styles["bottom-toolbar-indicator-pill"]}
-                        >
-                            <div
-                                ref={(node) => {
-                                    get_spring().targets.indicator_glow = node
-                                }}
-                                className={styles["bottom-toolbar-indicator-glow"]}
-                            />
-                        </div>
+                            className={styles["bottom-toolbar-indicator-glow"]}
+                        />
                     </div>
+                </div>
 
-                    {views.map((view, index) => {
-                        const is_committed_active = view.id === active_view_id
-                        const is_visual_active = index === visual_index
-                        const { style: custom_active_style, text_class } = get_tab_active_appearance(
-                            is_visual_active,
-                            active_color
-                        )
+                {views.map((view, index) => {
+                    const is_committed_active = view.id === active_view_id
+                    const is_visual_active = index === visual_index
+                    const { style: custom_active_style, text_class } = get_tab_active_appearance(
+                        is_visual_active,
+                        active_color
+                    )
 
-                        return (
-                            <button
-                                key={view.id}
-                                type="button"
-                                role="tab"
-                                aria-selected={is_visual_active}
-                                data-active={is_visual_active ? "true" : undefined}
-                                className={styles["bottom-toolbar-item"]}
-                                disabled={!interactive}
-                                onClick={(event) => {
-                                    if (pending_tap_view_id_ref.current === view.id) {
-                                        pending_tap_view_id_ref.current = null
-                                        last_pointer_end_time_ref.current = -Infinity
-                                        set_preview_index(null)
-                                        on_view_select(view.id)
+                    return (
+                        <button
+                            key={view.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={is_visual_active}
+                            data-active={is_visual_active ? "true" : undefined}
+                            className={styles["bottom-toolbar-item"]}
+                            disabled={!interactive}
+                            onClick={(event) => {
+                                if (pending_tap_view_id_ref.current === view.id) {
+                                    pending_tap_view_id_ref.current = null
+                                    last_pointer_end_time_ref.current = -Infinity
+                                    set_preview_index(null)
+                                    on_view_select(view.id)
+                                    return
+                                }
+                                if (last_pointer_end_time_ref.current !== -Infinity) {
+                                    const elapsed = Math.abs(event.timeStamp - last_pointer_end_time_ref.current)
+                                    last_pointer_end_time_ref.current = -Infinity
+                                    if (elapsed < POINTER_CLICK_SUPPRESS_WINDOW_MS) {
                                         return
                                     }
-                                    if (last_pointer_end_time_ref.current !== -Infinity) {
-                                        const elapsed = Math.abs(event.timeStamp - last_pointer_end_time_ref.current)
-                                        last_pointer_end_time_ref.current = -Infinity
-                                        if (elapsed < POINTER_CLICK_SUPPRESS_WINDOW_MS) {
-                                            return
-                                        }
-                                    }
-                                    const cell_width = measure_cell_width()
-                                    const spring = get_spring()
-                                    spring.begin_lift(
-                                        event.timeStamp,
-                                        cell_width,
-                                        Math.max(0, active_index) * cell_width
-                                    )
-                                    spring.release_lift(event.timeStamp)
-                                    if (is_committed_active) return
-                                    on_view_select(view.id)
-                                }}
-                            >
-                                <HapticContainer disabled={!interactive || is_dragging}>
-                                    <span
-                                        aria-hidden="true"
-                                        className={join_classes(
-                                            "absolute inset-0 rounded-full",
-                                            is_committed_active && "pointer-events-none"
-                                        )}
-                                    />
-                                </HapticContainer>
+                                }
+                                const cell_width = measure_cell_width()
+                                const spring = get_spring()
+                                spring.begin_lift(event.timeStamp, cell_width, Math.max(0, active_index) * cell_width)
+                                spring.release_lift(event.timeStamp)
+                                if (is_committed_active) return
+                                on_view_select(view.id)
+                            }}
+                        >
+                            <HapticContainer disabled={!interactive || is_dragging}>
                                 <span
-                                    ref={(node) => {
-                                        get_spring().targets.item_contents[index] = node
-                                    }}
-                                    style={custom_active_style}
+                                    aria-hidden="true"
                                     className={join_classes(
-                                        styles["bottom-toolbar-item-content"],
-                                        "pointer-events-none",
-                                        "[&_svg]:size-5.5!",
-                                        text_class
+                                        "absolute inset-0 rounded-full",
+                                        is_committed_active && "pointer-events-none"
                                     )}
-                                >
-                                    {view.icon}
-                                    {view.label && (
-                                        <span
-                                            className={join_classes(
-                                                "max-w-full truncate font-medium leading-none",
-                                                view.icon
-                                                    ? "text-[10px] tracking-[-0.01em]"
-                                                    : "text-xs tracking-[-0.01em]"
-                                            )}
-                                        >
-                                            {view.label}
-                                        </span>
-                                    )}
-                                </span>
-                            </button>
-                        )
-                    })}
-                </div>
+                                />
+                            </HapticContainer>
+                            <span
+                                ref={(node) => {
+                                    get_spring().targets.item_contents[index] = node
+                                }}
+                                style={custom_active_style}
+                                className={join_classes(
+                                    styles["bottom-toolbar-item-content"],
+                                    "pointer-events-none",
+                                    "[&_svg]:size-5.5!",
+                                    text_class
+                                )}
+                            >
+                                {view.icon}
+                                {view.label && (
+                                    <span
+                                        className={join_classes(
+                                            "max-w-full truncate font-medium leading-none",
+                                            view.icon ? "text-[10px] tracking-[-0.01em]" : "text-xs tracking-[-0.01em]"
+                                        )}
+                                    >
+                                        {view.label}
+                                    </span>
+                                )}
+                            </span>
+                        </button>
+                    )
+                })}
             </div>
         </div>
     )
