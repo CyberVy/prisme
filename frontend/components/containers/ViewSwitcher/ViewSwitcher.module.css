@@ -169,29 +169,29 @@
     }
 
     .bottom-toolbar-shell {
-        border-color: rgba(255, 255, 255, 0.15);
-        background: linear-gradient(180deg, rgba(44, 44, 44, 0.72) 0%, rgba(26, 26, 26, 0.66) 100%);
+        border-color: rgba(255, 255, 255, 0.07);
+        background: linear-gradient(180deg, rgba(30, 30, 30, 0.74) 0%, rgba(16, 16, 16, 0.68) 100%);
         box-shadow:
-            0 14px 34px -4px rgba(0, 0, 0, 0.58),
-            0 2px 8px rgba(0, 0, 0, 0.36),
-            inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
-            inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.06);
+            0 14px 34px -4px rgba(0, 0, 0, 0.62),
+            0 2px 8px rgba(0, 0, 0, 0.38),
+            inset 0 1px 0.5px rgba(255, 255, 255, 0.09),
+            inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.03);
     }
 
     .bottom-toolbar-indicator-pill {
-        background-color: rgba(255, 255, 255, 0.13);
-        background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 65%);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        background-color: rgba(255, 255, 255, 0.085);
+        background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 65%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
     }
 
     .bottom-toolbar-indicator-glow {
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.14) 100%);
+        background: linear-gradient(180deg, rgba(14, 14, 14, 0.68) 0%, rgba(0, 0, 0, 0.78) 100%);
         box-shadow:
-            0 8px 20px -2px rgba(0, 0, 0, 0.45),
-            0 1px 4px rgba(0, 0, 0, 0.25),
-            inset 0 1px 1px rgba(255, 255, 255, 0.44),
-            inset 0 -1px 1px rgba(255, 255, 255, 0.08),
-            inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+            0 8px 20px -2px rgba(0, 0, 0, 0.58),
+            0 1px 4px rgba(0, 0, 0, 0.36),
+            inset 0 1px 1px rgba(255, 255, 255, 0.18),
+            inset 0 -1px 1px rgba(255, 255, 255, 0.04),
+            inset 0 0 0 1px rgba(255, 255, 255, 0.09);
     }
 }
 
