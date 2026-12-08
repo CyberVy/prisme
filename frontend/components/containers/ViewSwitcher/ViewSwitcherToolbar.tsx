@@ -308,7 +308,7 @@ function BottomFloatingToolbar<T extends string>({
     const active_index = views.findIndex((view) => view.id === active_view_id)
     const visual_index = preview_index ?? active_index
     const tab_count = views.length
-    const last_committed_active_index_ref = useRef(active_index)
+    const last_visual_index_ref = useRef(visual_index)
 
     const clear_suppress_click_raf = () => {
         if (suppress_reset_raf_ref.current !== null) {
@@ -490,24 +490,21 @@ function BottomFloatingToolbar<T extends string>({
         }
     }
 
-    // Animate external active_view_id transitions (page swipes, controller API, keyboard activation)
-    // through the same 1D spring when no pointer gesture owns the indicator.
+    // Single owner for discrete slot transitions (press-down glide, external view switches,
+    // cancelled/blocked press bounce-back). Tracks visual_index so committing a previewed tab
+    // on long-press release (visual_index unchanged) never replays the slide animation.
     useLayoutEffect(() => {
-        const prev_index = last_committed_active_index_ref.current
-        last_committed_active_index_ref.current = active_index
+        const prev_index = last_visual_index_ref.current
+        last_visual_index_ref.current = visual_index
 
-        if (prev_index === active_index || prev_index < 0 || active_index < 0) return
-        if (gesture_ref.current !== null) return
+        if (prev_index === visual_index || prev_index < 0 || visual_index < 0) return
+        if (gesture_ref.current?.is_dragging) return
 
         const cell_width = measure_cell_width()
         if (cell_width <= 0) return
 
-        const target_x = active_index * cell_width
-        const spring = spring_ref.current
-        if (spring.active && Math.abs(spring.target_x - target_x) < 1) return
-
-        spring_to(target_x, "snap", prev_index * cell_width)
-    }, [active_index, tab_count])
+        spring_to(visual_index * cell_width, "snap", prev_index * cell_width)
+    }, [visual_index, tab_count])
 
     useEffect(() => {
         if (!interactive || !visible) {
@@ -568,10 +565,12 @@ function BottomFloatingToolbar<T extends string>({
         set_preview_index(null)
         release_lift(should_commit ? timestamp : undefined)
 
-        if (target_index >= 0) {
-            spring_to(target_index * gesture.cell_width, "snap")
-        } else {
-            stop_spring(true)
+        if (gesture.is_dragging) {
+            if (target_index >= 0) {
+                spring_to(target_index * gesture.cell_width, "snap")
+            } else {
+                stop_spring(true)
+            }
         }
 
         if (will_switch && target_view) {
@@ -611,11 +610,10 @@ function BottomFloatingToolbar<T extends string>({
             current_target_index: hit_index
         }
 
-        // Immediately lift and glide the pill to the pressed tab on touch/pointer down
-        // so both long-presses and immediate drags animate smoothly without teleporting.
+        // Immediately lift and preview the pressed tab on touch/pointer down;
+        // useLayoutEffect glides the indicator smoothly via the 1D spring before paint.
         begin_lift(event.timeStamp)
         set_preview_index(hit_index)
-        spring_to(hit_index * cell_width, "snap", current_slot_x)
 
         const on_window_pointer_up = (window_event: PointerEvent) => {
             finish_gesture(window_event.pointerId, true, window_event.timeStamp, window_event.clientY)
@@ -652,7 +650,7 @@ function BottomFloatingToolbar<T extends string>({
 
         const raw_x = event.clientX - gesture.track_left - gesture.grab_offset_x
         const resisted_x = apply_edge_resistance(raw_x, 0, gesture.max_x)
-        spring_to(resisted_x, "drag")
+        spring_to(resisted_x, "drag", gesture.current_target_index * gesture.cell_width)
 
         const pill_center_x = raw_x + gesture.cell_width / 2
         const next_index = clamp_index(Math.floor(pill_center_x / gesture.cell_width), tab_count)
