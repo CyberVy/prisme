@@ -39,12 +39,20 @@ const SNAP_SPRING_STIFFNESS = 380
 const SNAP_SPRING_DAMPING = 28
 const DRAG_SPRING_STIFFNESS = 1400
 const DRAG_SPRING_DAMPING = 74
+const LIFT_UP_STIFFNESS = 260
+const LIFT_UP_DAMPING = 26
+const LIFT_DOWN_STIFFNESS = 220
+const LIFT_DOWN_DAMPING = 26
 const SPRING_MAX_SUBSTEP_S = 1 / 120
 const SPRING_MAX_FRAME_DT_S = 0.032
 const SPRING_MAX_VELOCITY_PX_S = 1800
 const SPRING_SETTLE_POS_EPSILON = 0.2
 const SPRING_SETTLE_VEL_EPSILON = 2
+const LIFT_SETTLE_EPSILON = 0.002
+const LIFT_SETTLE_VEL_EPSILON = 0.02
 const SPRING_MAX_VELOCITY_STRETCH = 0.065
+const ITEM_LENS_MAX_MAGNIFY = 0.075
+const ITEM_LENS_RADIUS_RATIO = 0.92
 
 type SpringMode = "snap" | "drag"
 
@@ -53,7 +61,11 @@ interface IndicatorSpringState {
     x: number
     vx: number
     target_x: number
+    cell_width: number
     mode: SpringMode
+    lift: number
+    lift_v: number
+    lift_target: number
     last_time: number | null
     raf_id: number | null
 }
@@ -285,6 +297,7 @@ function BottomFloatingToolbar<T extends string>({
 }: ViewSwitcherToolbarProps<T>) {
     const track_ref = useRef<HTMLDivElement | null>(null)
     const indicator_ref = useRef<HTMLDivElement | null>(null)
+    const item_content_refs = useRef<Array<HTMLSpanElement | null>>([])
     const gesture_ref = useRef<ScrubGestureSession | null>(null)
     const cleanup_window_listeners_ref = useRef<(() => void) | null>(null)
     const suppress_next_click_ref = useRef(false)
@@ -296,7 +309,11 @@ function BottomFloatingToolbar<T extends string>({
         x: 0,
         vx: 0,
         target_x: 0,
+        cell_width: 0,
         mode: "snap",
+        lift: 0,
+        lift_v: 0,
+        lift_target: 0,
         last_time: null,
         raf_id: null
     })
@@ -329,6 +346,41 @@ function BottomFloatingToolbar<T extends string>({
         cleanup_window_listeners_ref.current = null
     }
 
+    const clear_item_lens_scales = () => {
+        for (const el of item_content_refs.current) {
+            if (el && el.style.transform !== "") {
+                el.style.transform = ""
+            }
+        }
+    }
+
+    const write_item_lens_scales = (pill_x: number, cell_width: number, lift: number) => {
+        if (prefers_reduced_motion() || cell_width <= 0 || lift <= 0.001) {
+            clear_item_lens_scales()
+            return
+        }
+
+        const pill_center = pill_x + cell_width / 2
+        const radius = cell_width * ITEM_LENS_RADIUS_RATIO
+
+        for (let index = 0; index < item_content_refs.current.length; index += 1) {
+            const el = item_content_refs.current[index]
+            if (!el) continue
+
+            const dist = Math.abs(pill_center - (index + 0.5) * cell_width)
+            if (dist >= radius) {
+                if (el.style.transform !== "") {
+                    el.style.transform = ""
+                }
+                continue
+            }
+
+            const proximity = 0.5 * (1 + Math.cos((Math.PI * dist) / radius))
+            const scale = 1 + proximity * lift * ITEM_LENS_MAX_MAGNIFY
+            el.style.transform = scale > 1.0005 ? `scale(${scale.toFixed(4)})` : ""
+        }
+    }
+
     const write_indicator_transform = (x: number, vx: number) => {
         const indicator_el = indicator_ref.current
         if (!indicator_el) return
@@ -342,7 +394,7 @@ function BottomFloatingToolbar<T extends string>({
         }
     }
 
-    const stop_spring = (clear_inline_transform: boolean) => {
+    const stop_spring = (clear_inline_transform: boolean, reset_lift = false) => {
         const spring = spring_ref.current
         if (spring.raf_id !== null) {
             cancelAnimationFrame(spring.raf_id)
@@ -351,6 +403,12 @@ function BottomFloatingToolbar<T extends string>({
         spring.active = false
         spring.vx = 0
         spring.last_time = null
+        if (reset_lift) {
+            spring.lift = 0
+            spring.lift_v = 0
+            spring.lift_target = 0
+            clear_item_lens_scales()
+        }
         if (clear_inline_transform && indicator_ref.current) {
             indicator_ref.current.style.transform = ""
         }
@@ -365,39 +423,85 @@ function BottomFloatingToolbar<T extends string>({
         spring.last_time = timestamp
         const clamped_dt_s = Math.min(Math.max(raw_dt_s, 0.001), SPRING_MAX_FRAME_DT_S)
 
-        const stiffness = spring.mode === "drag" ? DRAG_SPRING_STIFFNESS : SNAP_SPRING_STIFFNESS
-        const damping = spring.mode === "drag" ? DRAG_SPRING_DAMPING : SNAP_SPRING_DAMPING
+        const x_stiffness = spring.mode === "drag" ? DRAG_SPRING_STIFFNESS : SNAP_SPRING_STIFFNESS
+        const x_damping = spring.mode === "drag" ? DRAG_SPRING_DAMPING : SNAP_SPRING_DAMPING
+        const lift_stiffness = spring.lift_target > 0.5 ? LIFT_UP_STIFFNESS : LIFT_DOWN_STIFFNESS
+        const lift_damping = spring.lift_target > 0.5 ? LIFT_UP_DAMPING : LIFT_DOWN_DAMPING
 
         let remaining = clamped_dt_s
         while (remaining > 0) {
             const step = Math.min(remaining, SPRING_MAX_SUBSTEP_S)
-            const accel = stiffness * (spring.target_x - spring.x) - damping * spring.vx
-            spring.vx += accel * step
+            const x_accel = x_stiffness * (spring.target_x - spring.x) - x_damping * spring.vx
+            spring.vx += x_accel * step
             spring.x += spring.vx * step
+
+            const lift_accel = lift_stiffness * (spring.lift_target - spring.lift) - lift_damping * spring.lift_v
+            spring.lift_v += lift_accel * step
+            spring.lift = Math.max(0, spring.lift + spring.lift_v * step)
+
             remaining -= step
         }
 
         const is_holding_drag = spring.mode === "drag" && gesture_ref.current?.is_dragging === true
-        const is_settled =
+        const x_settled =
             !is_holding_drag &&
             Math.abs(spring.target_x - spring.x) < SPRING_SETTLE_POS_EPSILON &&
             Math.abs(spring.vx) < SPRING_SETTLE_VEL_EPSILON
+        const lift_settled =
+            Math.abs(spring.lift_target - spring.lift) < LIFT_SETTLE_EPSILON &&
+            Math.abs(spring.lift_v) < LIFT_SETTLE_VEL_EPSILON
 
-        if (is_settled) {
+        if (x_settled && lift_settled) {
             spring.x = spring.target_x
+            spring.lift = spring.lift_target
+            spring.lift_v = 0
             stop_spring(true)
+            write_item_lens_scales(spring.x, spring.cell_width, spring.lift)
             return
         }
 
-        write_indicator_transform(spring.x, spring.vx)
+        if (x_settled) {
+            spring.x = spring.target_x
+            spring.vx = 0
+            if (indicator_ref.current && indicator_ref.current.style.transform !== "") {
+                indicator_ref.current.style.transform = ""
+            }
+        } else {
+            write_indicator_transform(spring.x, spring.vx)
+        }
+
+        write_item_lens_scales(spring.x, spring.cell_width, spring.lift)
         spring.raf_id = requestAnimationFrame(tick_spring)
     }
 
-    const spring_to = (target_x: number, mode: SpringMode, fallback_from_x?: number) => {
+    const ensure_spring_running = () => {
+        const spring = spring_ref.current
+        spring.active = true
+        if (spring.raf_id === null) {
+            spring.last_time = null
+            spring.raf_id = requestAnimationFrame(tick_spring)
+        }
+    }
+
+    const measure_cell_width = (): number => {
+        const track_el = track_ref.current
+        if (!track_el || tab_count <= 0) return 0
+        const width = track_el.getBoundingClientRect().width
+        return width > 0 ? width / tab_count : 0
+    }
+
+    const spring_to = (target_x: number, mode: SpringMode, fallback_from_x?: number, cell_width?: number) => {
+        const spring = spring_ref.current
+        if (cell_width !== undefined && cell_width > 0) {
+            spring.cell_width = cell_width
+        } else if (spring.cell_width <= 0) {
+            spring.cell_width = measure_cell_width()
+        }
+
         if (prefers_reduced_motion()) {
-            const spring = spring_ref.current
             spring.x = target_x
             spring.target_x = target_x
+            clear_item_lens_scales()
             if (mode === "drag") {
                 stop_spring(false)
                 write_indicator_transform(target_x, 0)
@@ -407,7 +511,6 @@ function BottomFloatingToolbar<T extends string>({
             return
         }
 
-        const spring = spring_ref.current
         if (!spring.active && fallback_from_x !== undefined) {
             spring.x = fallback_from_x
             spring.vx = 0
@@ -422,26 +525,54 @@ function BottomFloatingToolbar<T extends string>({
             return
         }
 
-        spring.active = true
         // Synchronously anchor inline transform so React updating --active-index in the same commit never jumps.
         write_indicator_transform(spring.x, spring.vx)
+        ensure_spring_running()
+    }
 
-        if (spring.raf_id === null) {
-            spring.last_time = null
-            spring.raf_id = requestAnimationFrame(tick_spring)
+    const set_lift_target = (next_target: 0 | 1, cell_width?: number, fallback_x?: number) => {
+        const spring = spring_ref.current
+        spring.lift_target = next_target
+
+        if (prefers_reduced_motion()) {
+            spring.lift = 0
+            spring.lift_v = 0
+            clear_item_lens_scales()
+            return
+        }
+
+        if (cell_width !== undefined && cell_width > 0) {
+            spring.cell_width = cell_width
+        } else if (spring.cell_width <= 0) {
+            spring.cell_width = measure_cell_width()
+        }
+
+        if (!spring.active && fallback_x !== undefined) {
+            spring.x = fallback_x
+            spring.target_x = fallback_x
+            spring.vx = 0
+        }
+
+        if (
+            Math.abs(spring.lift_target - spring.lift) >= LIFT_SETTLE_EPSILON ||
+            Math.abs(spring.lift_v) >= LIFT_SETTLE_VEL_EPSILON
+        ) {
+            ensure_spring_running()
         }
     }
 
-    const begin_lift = (timestamp: number) => {
+    const begin_lift = (timestamp: number, cell_width?: number, fallback_x?: number) => {
         clear_lift_release_timer()
         lift_started_at_ref.current = timestamp
         set_is_lifted(true)
+        set_lift_target(1, cell_width, fallback_x)
     }
 
     const release_lift = (timestamp?: number) => {
         clear_lift_release_timer()
         if (timestamp === undefined || prefers_reduced_motion()) {
             set_is_lifted(false)
+            set_lift_target(0)
             return
         }
 
@@ -449,6 +580,7 @@ function BottomFloatingToolbar<T extends string>({
         const remaining = MIN_LIFT_DWELL_MS - elapsed
         if (remaining <= 0) {
             set_is_lifted(false)
+            set_lift_target(0)
             return
         }
 
@@ -456,15 +588,9 @@ function BottomFloatingToolbar<T extends string>({
             lift_release_timer_ref.current = null
             if (gesture_ref.current === null) {
                 set_is_lifted(false)
+                set_lift_target(0)
             }
         }, remaining)
-    }
-
-    const measure_cell_width = (): number => {
-        const track_el = track_ref.current
-        if (!track_el || tab_count <= 0) return 0
-        const width = track_el.getBoundingClientRect().width
-        return width > 0 ? width / tab_count : 0
     }
 
     const cancel_gesture = () => {
@@ -484,9 +610,9 @@ function BottomFloatingToolbar<T extends string>({
 
         const cell_width = measure_cell_width()
         if (cell_width > 0 && active_index >= 0) {
-            spring_to(active_index * cell_width, "snap")
+            spring_to(active_index * cell_width, "snap", undefined, cell_width)
         } else {
-            stop_spring(true)
+            stop_spring(true, true)
         }
     }
 
@@ -503,7 +629,7 @@ function BottomFloatingToolbar<T extends string>({
         const cell_width = measure_cell_width()
         if (cell_width <= 0) return
 
-        spring_to(visual_index * cell_width, "snap", prev_index * cell_width)
+        spring_to(visual_index * cell_width, "snap", prev_index * cell_width, cell_width)
     }, [visual_index, tab_count])
 
     useEffect(() => {
@@ -514,7 +640,8 @@ function BottomFloatingToolbar<T extends string>({
 
     useEffect(() => {
         cancel_gesture()
-        stop_spring(true)
+        stop_spring(true, true)
+        item_content_refs.current.length = tab_count
     }, [tab_count])
 
     useEffect(() => {
@@ -522,7 +649,7 @@ function BottomFloatingToolbar<T extends string>({
             detach_window_listeners()
             clear_suppress_click_raf()
             clear_lift_release_timer()
-            stop_spring(false)
+            stop_spring(false, true)
             gesture_ref.current = null
         }
     }, [])
@@ -567,9 +694,9 @@ function BottomFloatingToolbar<T extends string>({
 
         if (gesture.is_dragging) {
             if (target_index >= 0) {
-                spring_to(target_index * gesture.cell_width, "snap")
+                spring_to(target_index * gesture.cell_width, "snap", undefined, gesture.cell_width)
             } else {
-                stop_spring(true)
+                stop_spring(true, true)
             }
         }
 
@@ -612,7 +739,7 @@ function BottomFloatingToolbar<T extends string>({
 
         // Immediately lift and preview the pressed tab on touch/pointer down;
         // useLayoutEffect glides the indicator smoothly via the 1D spring before paint.
-        begin_lift(event.timeStamp)
+        begin_lift(event.timeStamp, cell_width, current_slot_x)
         set_preview_index(hit_index)
 
         const on_window_pointer_up = (window_event: PointerEvent) => {
@@ -650,7 +777,7 @@ function BottomFloatingToolbar<T extends string>({
 
         const raw_x = event.clientX - gesture.track_left - gesture.grab_offset_x
         const resisted_x = apply_edge_resistance(raw_x, 0, gesture.max_x)
-        spring_to(resisted_x, "drag", gesture.current_target_index * gesture.cell_width)
+        spring_to(resisted_x, "drag", gesture.current_target_index * gesture.cell_width, gesture.cell_width)
 
         const pill_center_x = raw_x + gesture.cell_width / 2
         const next_index = clamp_index(Math.floor(pill_center_x / gesture.cell_width), tab_count)
@@ -709,7 +836,6 @@ function BottomFloatingToolbar<T extends string>({
                 {views.map((view, index) => {
                     const is_committed_active = view.id === active_view_id
                     const is_visual_active = index === visual_index
-                    const is_lifted_target = is_lifted && is_visual_active
 
                     const custom_active_style =
                         is_visual_active && active_color
@@ -732,7 +858,6 @@ function BottomFloatingToolbar<T extends string>({
                             role="tab"
                             aria-selected={is_visual_active}
                             data-active={is_visual_active ? "true" : undefined}
-                            data-lifted-target={is_lifted_target ? "true" : undefined}
                             className={styles["bottom-toolbar-item"]}
                             disabled={!interactive}
                             onClick={(event) => {
@@ -741,7 +866,8 @@ function BottomFloatingToolbar<T extends string>({
                                     clear_suppress_click_raf()
                                     return
                                 }
-                                begin_lift(event.timeStamp)
+                                const cell_width = measure_cell_width()
+                                begin_lift(event.timeStamp, cell_width, Math.max(0, active_index) * cell_width)
                                 release_lift(event.timeStamp)
                                 if (is_committed_active) return
                                 on_view_select(view.id)
@@ -749,6 +875,9 @@ function BottomFloatingToolbar<T extends string>({
                         >
                             <HapticContainer disabled={!interactive || is_dragging || is_committed_active}>
                                 <span
+                                    ref={(node) => {
+                                        item_content_refs.current[index] = node
+                                    }}
                                     style={custom_active_style}
                                     className={join_classes(
                                         styles["bottom-toolbar-item-content"],
@@ -760,11 +889,10 @@ function BottomFloatingToolbar<T extends string>({
                                     {view.label && (
                                         <span
                                             className={join_classes(
-                                                "max-w-full truncate leading-none",
+                                                "max-w-full truncate font-medium leading-none",
                                                 view.icon
                                                     ? "text-[10px] tracking-[-0.01em]"
-                                                    : "text-xs tracking-[-0.01em]",
-                                                is_visual_active ? "font-semibold" : "font-medium"
+                                                    : "text-xs tracking-[-0.01em]"
                                             )}
                                         >
                                             {view.label}
