@@ -69,6 +69,24 @@ function trigger_selection_haptic(): void {
     }
 }
 
+function stop_touch_propagation(event: TouchEvent): void {
+    event.stopPropagation()
+}
+
+function attach_touch_bubble_guard(node: HTMLDivElement | null): (() => void) | undefined {
+    if (!node) return
+    node.addEventListener("touchstart", stop_touch_propagation, { passive: true })
+    node.addEventListener("touchmove", stop_touch_propagation, { passive: true })
+    node.addEventListener("touchend", stop_touch_propagation, { passive: true })
+    node.addEventListener("touchcancel", stop_touch_propagation, { passive: true })
+    return () => {
+        node.removeEventListener("touchstart", stop_touch_propagation)
+        node.removeEventListener("touchmove", stop_touch_propagation)
+        node.removeEventListener("touchend", stop_touch_propagation)
+        node.removeEventListener("touchcancel", stop_touch_propagation)
+    }
+}
+
 function is_native_toolbar_available(layout: ToolbarLayout): boolean {
     if (layout === "top-floating") {
         return ios_uikit.has_liquid_glass() && ios_uikit.views.supports("segmented_control")
@@ -502,7 +520,7 @@ function BottomFloatingToolbar<T extends string>({
 
     return (
         <div
-            data-viewswitcher-toolbar="true"
+            ref={attach_touch_bubble_guard}
             className={join_classes(
                 styles["viewswitcher-toolbar-bottom"],
                 "fixed left-1/2 -translate-x-1/2 z-50 flex items-center",
@@ -613,7 +631,7 @@ function TopFloatingToolbar<T extends string>({
 }: ViewSwitcherToolbarProps<T>) {
     return (
         <div
-            data-viewswitcher-toolbar="true"
+            ref={attach_touch_bubble_guard}
             className={join_classes(
                 styles["viewswitcher-toolbar-top"],
                 "fixed left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5",
