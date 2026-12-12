@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { HapticContainer } from "../feedback/HapticContainer"
 import { join_classes } from "../utils"
-import type { KeyboardEvent, ReactNode, Ref } from "react"
+import type { InputHTMLAttributes, KeyboardEvent, ReactNode, Ref } from "react"
 
 export type TextFieldProps = {
     value?: string
@@ -16,6 +16,7 @@ export type TextFieldProps = {
     submit_button?: ReactNode
     on_change?: (value: string) => void
     on_submit?: (value: string) => void
+    type?: InputHTMLAttributes<HTMLInputElement>["type"]
     auto_focus?: boolean
     input_ref?: Ref<HTMLInputElement>
     input_class_name?: string
@@ -35,6 +36,7 @@ function TextField({
     submit_button,
     on_change,
     on_submit,
+    type = "text",
     auto_focus = false,
     input_ref,
     input_class_name,
@@ -113,7 +115,7 @@ function TextField({
             )}
             <input
                 ref={input_ref}
-                type="text"
+                type={type}
                 autoFocus={auto_focus}
                 placeholder={placeholder}
                 value={current_value}

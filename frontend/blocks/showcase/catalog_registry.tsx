@@ -1,25 +1,59 @@
 import {
     AlignLeft,
     ArrowDownToLine,
+    ArrowLeftRight,
+    ArrowUpDown,
+    Calendar,
     BellRing,
     Box,
     ChevronDownSquare,
+    ChevronsRight,
+    ChevronsUpDown,
     GalleryHorizontal,
+    GalleryHorizontalEnd,
+    Gauge,
+    GitCommitVertical,
+    ChartArea,
+    ChartPie,
     Grid2x2,
     Heading,
     Image as ImageIcon,
+    Images,
     Inbox,
+    Info,
     Layers,
     LayoutList,
+    List,
+    ListOrdered,
+    ListTree,
+    LoaderCircle,
     Maximize2,
+    Megaphone,
     Menu as MenuIcon,
+    MessageSquare,
+    CircleDot,
+    CirclePlus,
+    Columns3,
     MousePointerClick,
     PanelBottom,
+    PanelBottomOpen,
+    PanelLeft,
     PanelTop,
+    Plus,
+    RectangleHorizontal,
+    RefreshCw,
+    SlidersHorizontal,
+    SquareCheck,
     Sparkles,
+    SquareDashed,
     SquareStack,
     Tag,
+    Table2,
+    Tags,
+    TextCursor,
     TextCursorInput,
+    TextSearch,
+    KeyRound,
     ToggleRight,
     Type,
     Vibrate,
@@ -32,6 +66,7 @@ import {
     ScrollSentryDemo,
     VirtualGridDemo
 } from "./demos/containers_demos"
+import { PagerDemo } from "./demos/pager_demos"
 import {
     ButtonDemo,
     ChoicePillsDemo,
@@ -41,6 +76,16 @@ import {
     SwitchDemo,
     TextFieldDemo
 } from "./demos/controls_demos"
+import {
+    CheckboxDemo,
+    FabDemo,
+    RadioGroupDemo,
+    RangeDemo,
+    SegmentedDemo,
+    StepperDemo
+} from "./demos/form_controls_demos"
+import { AutocompleteDemo, TextAreaDemo, TextFieldTypeDemo } from "./demos/text_entry_demos"
+import { CalendarDemo, PickerDemo } from "./demos/picker_demos"
 import {
     ActionSheetDemo,
     AlertDemo,
@@ -60,6 +105,19 @@ import {
     SectionHeaderDemo,
     TextDemo
 } from "./demos/views_demos"
+import {
+    BreadcrumbsDemo,
+    ChipDemo,
+    GaugeDemo,
+    PreloaderDemo,
+    ProgressBarDemo,
+    SkeletonDemo
+} from "./demos/status_views_demos"
+import { AccordionDemo, ListDemo, TimelineDemo, TreeviewDemo } from "./demos/structure_views_demos"
+import { AreaChartDemo, DataTableDemo, PieChartDemo } from "./demos/data_views_demos"
+import { ListIndexDemo, PullToRefreshDemo, SortableDemo, SwipeoutDemo } from "./demos/list_gesture_demos"
+import { NotificationDemo, PanelDemo, SheetDemo, ToastDemo, TooltipDemo } from "./demos/feedback_overlays_demos"
+import { PhotoBrowserDemo } from "./demos/photo_browser_demo"
 
 import type { ReactNode } from "react"
 import type { LucideIcon } from "lucide-react"
@@ -108,7 +166,7 @@ export const CATALOG_TAB_META: Record<ShowcaseCatalogTabId, ShowcaseCatalogTabMe
 }
 
 export const SHOWCASE_DEMOS: readonly ShowcaseDemoEntry[] = [
-    // Overlays & Presentation (7)
+    // Overlays & Presentation (12)
     {
         id: "alert",
         tab: "overlays",
@@ -153,6 +211,17 @@ export const SHOWCASE_DEMOS: readonly ShowcaseDemoEntry[] = [
         render: () => <FullscreenSheetDemo />
     },
     {
+        id: "photo-browser",
+        tab: "overlays",
+        group: "Dialogs & Sheets",
+        title: "PhotoBrowser",
+        summary: "Full-screen photos. Swipe to the next one. Closing keeps the caller's page.",
+        tag: "SHEET",
+        layout: "canvas",
+        icon: Images,
+        render: () => <PhotoBrowserDemo />
+    },
+    {
         id: "context-menu",
         tab: "overlays",
         group: "Anchored & Motion",
@@ -183,6 +252,61 @@ export const SHOWCASE_DEMOS: readonly ShowcaseDemoEntry[] = [
         layout: "canvas",
         icon: Wand2,
         render: () => <TransitionDemo />
+    },
+    {
+        id: "toast",
+        tab: "overlays",
+        group: "Feedback & Panels",
+        title: "Toast",
+        summary: "Timed message at the top or bottom edge. Null duration stays until dismiss.",
+        tag: "TIMED",
+        layout: "canvas",
+        icon: MessageSquare,
+        render: () => <ToastDemo />
+    },
+    {
+        id: "tooltip",
+        tab: "overlays",
+        group: "Feedback & Panels",
+        title: "Tooltip",
+        summary: "Hover and focus hint portaled out of the card so overflow cannot clip it.",
+        tag: "HOVER",
+        layout: "canvas",
+        icon: Info,
+        render: () => <TooltipDemo />
+    },
+    {
+        id: "notification",
+        tab: "overlays",
+        group: "Feedback & Panels",
+        title: "Notification",
+        summary: "Top banner with an action. Backdrop, close, and Escape dismiss it.",
+        tag: "BANNER",
+        layout: "canvas",
+        icon: Megaphone,
+        render: () => <NotificationDemo />
+    },
+    {
+        id: "panel",
+        tab: "overlays",
+        group: "Feedback & Panels",
+        title: "Panel",
+        summary: "Left or right edge panel. Backdrop, close, and Escape dismiss it.",
+        tag: "SIDE",
+        layout: "canvas",
+        icon: PanelLeft,
+        render: () => <PanelDemo />
+    },
+    {
+        id: "sheet",
+        tab: "overlays",
+        group: "Feedback & Panels",
+        title: "Sheet",
+        summary: "Bottom content sheet with a grabber. Drag past the threshold to dismiss.",
+        tag: "DRAG",
+        layout: "canvas",
+        icon: PanelBottomOpen,
+        render: () => <SheetDemo />
     },
 
     // Controls & Feedback (7)
@@ -216,6 +340,36 @@ export const SHOWCASE_DEMOS: readonly ShowcaseDemoEntry[] = [
         layout: "canvas",
         icon: TextCursorInput,
         render: () => <TextFieldDemo />
+    },
+    {
+        id: "text-field-type",
+        tab: "controls",
+        group: "Text Entry",
+        title: "TextField type",
+        summary: "Native input type pass-through, including a concealed password field.",
+        layout: "canvas",
+        icon: KeyRound,
+        render: () => <TextFieldTypeDemo />
+    },
+    {
+        id: "text-area",
+        tab: "controls",
+        group: "Text Entry",
+        title: "TextArea",
+        summary: "Multiline field with controlled text and an uncontrolled default.",
+        layout: "canvas",
+        icon: TextCursor,
+        render: () => <TextAreaDemo />
+    },
+    {
+        id: "autocomplete",
+        tab: "controls",
+        group: "Text Entry",
+        title: "Autocomplete",
+        summary: "Filters a static list into a menu and writes the picked value back.",
+        layout: "canvas",
+        icon: TextSearch,
+        render: () => <AutocompleteDemo />
     },
     {
         id: "select",
@@ -258,8 +412,88 @@ export const SHOWCASE_DEMOS: readonly ShowcaseDemoEntry[] = [
         icon: Vibrate,
         render: () => <HapticContainerDemo />
     },
+    {
+        id: "checkbox",
+        tab: "controls",
+        group: "Form Controls",
+        title: "Checkbox",
+        summary: "Native checkbox with controlled, indeterminate, and disabled states.",
+        layout: "canvas",
+        icon: SquareCheck,
+        render: () => <CheckboxDemo />
+    },
+    {
+        id: "radio-group",
+        tab: "controls",
+        group: "Form Controls",
+        title: "RadioGroup",
+        summary: "Single-choice native radios with a disabled option.",
+        layout: "canvas",
+        icon: CircleDot,
+        render: () => <RadioGroupDemo />
+    },
+    {
+        id: "segmented",
+        tab: "controls",
+        group: "Form Controls",
+        title: "Segmented",
+        summary: "Exclusive segmented control that keeps one item selected.",
+        layout: "canvas",
+        icon: Columns3,
+        render: () => <SegmentedDemo />
+    },
+    {
+        id: "stepper",
+        tab: "controls",
+        group: "Form Controls",
+        title: "Stepper",
+        summary: "Bounded numeric stepper with min, max, and fractional steps.",
+        layout: "canvas",
+        icon: Plus,
+        render: () => <StepperDemo />
+    },
+    {
+        id: "range",
+        tab: "controls",
+        group: "Form Controls",
+        title: "Range",
+        summary: "Single-value native slider with controlled and uncontrolled usage.",
+        layout: "canvas",
+        icon: SlidersHorizontal,
+        render: () => <RangeDemo />
+    },
+    {
+        id: "fab",
+        tab: "controls",
+        group: "Form Controls",
+        title: "Fab",
+        summary: "Circular primary action, with or without a label.",
+        layout: "canvas",
+        icon: CirclePlus,
+        render: () => <FabDemo />
+    },
+    {
+        id: "picker",
+        tab: "controls",
+        group: "Pickers",
+        title: "Picker",
+        summary: "Multi-column scroll wheel that reports a value after the column settles.",
+        layout: "canvas",
+        icon: ArrowUpDown,
+        render: () => <PickerDemo />
+    },
+    {
+        id: "calendar",
+        tab: "controls",
+        group: "Pickers",
+        title: "Calendar",
+        summary: "Single-day month calendar starting Monday, with min and max.",
+        layout: "canvas",
+        icon: Calendar,
+        render: () => <CalendarDemo />
+    },
 
-    // Views, Containers & Observers (13)
+    // Views, Containers & Observers (19)
     {
         id: "text",
         tab: "views",
@@ -341,6 +575,180 @@ export const SHOWCASE_DEMOS: readonly ShowcaseDemoEntry[] = [
         render: () => <EmptyStateDemo />
     },
     {
+        id: "breadcrumbs",
+        tab: "views",
+        group: "Status & Metadata",
+        title: "Breadcrumbs",
+        summary: "Page trail where earlier crumbs navigate and the last item is the current page.",
+        layout: "canvas",
+        icon: ChevronsRight,
+        render: () => <BreadcrumbsDemo />
+    },
+    {
+        id: "chip",
+        tab: "views",
+        group: "Status & Metadata",
+        title: "Chip",
+        summary: "Single label with an optional icon. A remove button appears only when on_remove is set.",
+        layout: "canvas",
+        icon: Tags,
+        render: () => <ChipDemo />
+    },
+    {
+        id: "skeleton",
+        tab: "views",
+        group: "Status & Metadata",
+        title: "Skeleton",
+        summary: "Opacity-pulse placeholder in rect, pill, and circle shapes. Size comes from className.",
+        layout: "canvas",
+        icon: SquareDashed,
+        render: () => <SkeletonDemo />
+    },
+    {
+        id: "preloader",
+        tab: "views",
+        group: "Status & Metadata",
+        title: "Preloader",
+        summary: "Ring spinner in sm and md. The spin is a transform rotation.",
+        layout: "canvas",
+        icon: LoaderCircle,
+        render: () => <PreloaderDemo />
+    },
+    {
+        id: "progress-bar",
+        tab: "views",
+        group: "Status & Metadata",
+        title: "ProgressBar",
+        summary: "ScaleX bar for a known value, and a translate loop when progress is unknown.",
+        layout: "canvas",
+        icon: RectangleHorizontal,
+        render: () => <ProgressBarDemo />
+    },
+    {
+        id: "gauge",
+        tab: "views",
+        group: "Status & Metadata",
+        title: "Gauge",
+        summary: "currentColor ring meter with a centered label. Empty and full arcs match the value.",
+        layout: "canvas",
+        icon: Gauge,
+        render: () => <GaugeDemo />
+    },
+    {
+        id: "list",
+        tab: "views",
+        group: "Structure",
+        title: "List",
+        summary: "Inset group for any rows, with an optional header and footer.",
+        layout: "canvas",
+        icon: List,
+        render: () => <ListDemo />
+    },
+    {
+        id: "accordion",
+        tab: "views",
+        group: "Structure",
+        title: "Accordion",
+        summary: "One open section, or several when multiple is on. Disabled sections stay closed.",
+        layout: "canvas",
+        icon: ChevronsUpDown,
+        render: () => <AccordionDemo />
+    },
+    {
+        id: "timeline",
+        tab: "views",
+        group: "Structure",
+        title: "Timeline",
+        summary: "Vertical axis. Time and title stay on the same row.",
+        layout: "canvas",
+        icon: GitCommitVertical,
+        render: () => <TimelineDemo />
+    },
+    {
+        id: "treeview",
+        tab: "views",
+        group: "Structure",
+        title: "Treeview",
+        summary: "Branches expand and leaves select. Expansion can be controlled or kept inside.",
+        layout: "canvas",
+        icon: ListTree,
+        render: () => <TreeviewDemo />
+    },
+    {
+        id: "data-table",
+        tab: "views",
+        group: "Data",
+        title: "DataTable",
+        summary: "Read-only rows. A narrow stage scrolls sideways, and an empty list shows the placeholder.",
+        layout: "canvas",
+        icon: Table2,
+        render: () => <DataTableDemo />
+    },
+    {
+        id: "area-chart",
+        tab: "views",
+        group: "Data",
+        title: "AreaChart",
+        summary: "One currentColor area. The peak sits at the top and zero sits on the baseline.",
+        layout: "canvas",
+        icon: ChartArea,
+        render: () => <AreaChartDemo />
+    },
+    {
+        id: "pie-chart",
+        tab: "views",
+        group: "Data",
+        title: "PieChart",
+        summary: "Slices share one color at different opacities. A non-positive slice is left out.",
+        layout: "canvas",
+        icon: ChartPie,
+        render: () => <PieChartDemo />
+    },
+    {
+        id: "swipeout",
+        tab: "views",
+        group: "List Gestures",
+        title: "Swipeout",
+        summary: "Swipe a row to reveal actions. A short drag snaps shut.",
+        tag: "GESTURE",
+        layout: "canvas",
+        icon: ArrowLeftRight,
+        render: () => <SwipeoutDemo />
+    },
+    {
+        id: "sortable",
+        tab: "views",
+        group: "List Gestures",
+        title: "Sortable",
+        summary: "Drag the handle to reorder. The list updates when you let go.",
+        tag: "GESTURE",
+        layout: "canvas",
+        icon: ArrowUpDown,
+        render: () => <SortableDemo />
+    },
+    {
+        id: "list-index",
+        tab: "views",
+        group: "List Gestures",
+        title: "ListIndex",
+        summary: "A letter rail. Dragging it scrolls the matching group.",
+        tag: "GESTURE",
+        layout: "canvas",
+        icon: ListOrdered,
+        render: () => <ListIndexDemo />
+    },
+    {
+        id: "pull-to-refresh",
+        tab: "views",
+        group: "List Gestures",
+        title: "PullToRefresh",
+        summary: "Pull down at the top. The indicator stays until refresh finishes.",
+        tag: "GESTURE",
+        layout: "canvas",
+        icon: RefreshCw,
+        render: () => <PullToRefreshDemo />
+    },
+    {
         id: "horizontal-scroller",
         tab: "views",
         group: "Layout & Virtualization",
@@ -350,6 +758,17 @@ export const SHOWCASE_DEMOS: readonly ShowcaseDemoEntry[] = [
         layout: "canvas",
         icon: GalleryHorizontal,
         render: () => <HorizontalScrollerDemo />
+    },
+    {
+        id: "pager",
+        tab: "views",
+        group: "Layout & Virtualization",
+        title: "Pager",
+        summary: "One page at a time. Drag to snap, or jump with the dots.",
+        tag: "GESTURE",
+        layout: "canvas",
+        icon: GalleryHorizontalEnd,
+        render: () => <PagerDemo />
     },
     {
         id: "nested-view-switcher",
