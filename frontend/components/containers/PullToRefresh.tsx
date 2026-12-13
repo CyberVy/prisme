@@ -39,6 +39,7 @@ function opacity_for(offset_px: number, settled: boolean): number {
 /**
  * Scroll container that calls on_refresh when a downward pull at the top passes the threshold.
  * refreshing keeps the indicator open. The component does not take a Promise. The caller sets refreshing back to false.
+ * The indicator ring uses the former sm size. sm is 20px.
  */
 function PullToRefresh({ refreshing, on_refresh, children, className, ref }: PullToRefreshProps) {
     const scroller_ref = useRef<HTMLDivElement>(null)
@@ -232,7 +233,7 @@ function PullToRefresh({ refreshing, on_refresh, children, className, ref }: Pul
                 aria-hidden={refreshing ? undefined : true}
                 className="pointer-events-none absolute inset-x-0 top-0 z-1 flex h-10 items-center justify-center bg-background opacity-0"
             >
-                <Preloader size="sm" className="text-ui-label-secondary" />
+                <Preloader size={20} className="text-ui-label-secondary" />
             </div>
         </div>
     )

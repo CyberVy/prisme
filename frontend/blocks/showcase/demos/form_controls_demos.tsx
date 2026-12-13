@@ -129,7 +129,7 @@ function SegmentedDemo() {
         <div className="flex flex-col gap-6">
             <StageCanvas>
                 <Segmented
-                    items={DENSITY_ITEMS}
+                    options={DENSITY_ITEMS}
                     value={value}
                     disabled={disabled}
                     on_change={(next) => {
@@ -154,9 +154,30 @@ function SegmentedDemo() {
             <StageSection title="Uncontrolled" description="Tapping the active segment keeps it selected.">
                 <div className="rounded-3xl border border-ui-border bg-ui-fill-faint p-5">
                     <Segmented
-                        items={DENSITY_ITEMS.filter((item) => item.value !== "large")}
+                        options={DENSITY_ITEMS.filter((item) => item.value !== "large")}
                         default_value="compact"
                         on_change={(next) => showcase_controller.log("Segmented", "change", `uncontrolled=${next}`)}
+                    />
+                </div>
+            </StageSection>
+
+            <StageSection title="Compact track">
+                <div className="rounded-3xl border border-ui-border bg-ui-fill-faint p-5">
+                    <Segmented
+                        options={DENSITY_ITEMS.filter((item) => item.value !== "large")}
+                        default_value="compact"
+                        track_class_name="rounded-xl bg-ui-fill-subtle p-0.5"
+                        segment_class_name="rounded-lg px-2 py-0.5 text-xs font-medium"
+                    />
+                </div>
+            </StageSection>
+
+            <StageSection title="Foreground selection">
+                <div className="rounded-3xl border border-ui-border bg-ui-fill-faint p-5">
+                    <Segmented
+                        options={DENSITY_ITEMS.filter((item) => item.value !== "large")}
+                        default_value="regular"
+                        selected_class_name="bg-foreground text-background"
                     />
                 </div>
             </StageSection>

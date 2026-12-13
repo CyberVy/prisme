@@ -10,6 +10,7 @@ export type ProgressBarProps = {
     max?: number
     indeterminate?: boolean
     aria_label?: string
+    track_class_name?: string
     className?: string
     ref?: Ref<HTMLDivElement>
 }
@@ -24,7 +25,15 @@ function clamp_progress(value: number, max: number): { ratio: number; clamped: n
  * Horizontal progress. Determinate fill uses scaleX from the left.
  * Indeterminate ignores value and translates a one-third segment.
  */
-function ProgressBar({ value, max = 1, indeterminate = false, aria_label, className, ref }: ProgressBarProps) {
+function ProgressBar({
+    value,
+    max = 1,
+    indeterminate = false,
+    aria_label,
+    track_class_name,
+    className,
+    ref
+}: ProgressBarProps) {
     const { ratio, clamped } = clamp_progress(value, max)
 
     return (
@@ -35,7 +44,11 @@ function ProgressBar({ value, max = 1, indeterminate = false, aria_label, classN
             aria-valuemin={0}
             aria-valuemax={max}
             aria-valuenow={indeterminate ? undefined : clamped}
-            className={join_classes("relative h-1.5 w-full overflow-hidden rounded-full bg-ui-fill-strong", className)}
+            className={join_classes(
+                "relative h-1.5 w-full overflow-hidden rounded-full",
+                track_class_name ?? "bg-ui-fill-strong",
+                className
+            )}
         >
             <div
                 className={join_classes(

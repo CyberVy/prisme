@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { join_classes } from "../utils"
 
+import type { TextFieldShape } from "./TextField"
 import type { Ref } from "react"
 
 export type TextAreaProps = {
@@ -12,6 +13,11 @@ export type TextAreaProps = {
     rows?: number
     disabled?: boolean
     on_change?: (value: string) => void
+    shape?: TextFieldShape
+    bordered?: boolean
+    padded?: boolean
+    resize?: "y" | "none" | "both"
+    text_class_name?: string
     className?: string
     ref?: Ref<HTMLTextAreaElement>
 }
@@ -23,6 +29,11 @@ function TextArea({
     rows = 4,
     disabled,
     on_change,
+    shape = "field",
+    bordered = true,
+    padded = true,
+    resize = "y",
+    text_class_name,
     className,
     ref
 }: TextAreaProps) {
@@ -46,6 +57,9 @@ function TextArea({
         on_change?.(next_value)
     }
 
+    const shape_class = shape === "pill" ? "rounded-full" : shape === "none" ? undefined : "rounded-xl"
+    const resize_class = resize === "none" ? "resize-none" : resize === "both" ? "resize-both" : "resize-y"
+
     return (
         <textarea
             ref={ref}
@@ -55,7 +69,14 @@ function TextArea({
             value={current_value}
             onChange={(event) => handle_change(event.target.value)}
             className={join_classes(
-                "w-full resize-y rounded-xl border border-ui-border bg-transparent px-3.5 py-2 text-sm text-ui-label-strong placeholder:text-ui-label-tertiary focus:outline-none focus:ring-1 focus:ring-ui-border-strong disabled:cursor-not-allowed disabled:opacity-45",
+                "w-full",
+                resize_class,
+                shape_class,
+                bordered && "border border-ui-border",
+                "bg-transparent",
+                padded && "px-3.5 py-2",
+                text_class_name ?? "text-sm text-ui-label-strong",
+                "placeholder:text-ui-label-tertiary focus:outline-none focus:ring-1 focus:ring-ui-border-strong disabled:cursor-not-allowed disabled:opacity-45",
                 className
             )}
         />

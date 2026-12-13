@@ -17,7 +17,7 @@ export type TreeviewProps = {
     expanded?: string[]
     default_expanded?: string[]
     selected_key?: string
-    on_toggle?: (key: string, expanded: boolean) => void
+    on_change?: (expanded: string[]) => void
     on_select?: (key: string) => void
     className?: string
     ref?: Ref<HTMLDivElement>
@@ -96,7 +96,7 @@ function Treeview({
     expanded,
     default_expanded,
     selected_key,
-    on_toggle,
+    on_change,
     on_select,
     className,
     ref
@@ -111,17 +111,11 @@ function Treeview({
     const activate_node = (node: TreeNode) => {
         const has_children = node.children != null && node.children.length > 0
         if (has_children) {
-            const next_expanded = !open_keys.includes(node.key)
-            if (!expand_controlled) {
-                set_internal_expanded((current) =>
-                    next_expanded
-                        ? current.includes(node.key)
-                            ? current
-                            : [...current, node.key]
-                        : current.filter((key) => key !== node.key)
-                )
-            }
-            on_toggle?.(node.key, next_expanded)
+            const next = open_keys.includes(node.key)
+                ? open_keys.filter((key) => key !== node.key)
+                : [...open_keys, node.key]
+            if (!expand_controlled) set_internal_expanded(next)
+            on_change?.(next)
             return
         }
         if (!select_controlled) set_internal_selected(node.key)

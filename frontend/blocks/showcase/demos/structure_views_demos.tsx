@@ -94,6 +94,40 @@ function ListDemo() {
                     <Switch checked={inset} on_change={set_inset} />
                 </StageControlRow>
             </StageControls>
+
+            <StageSection title="Settings">
+                <div className="rounded-3xl border border-ui-border bg-ui-fill-faint p-5">
+                    <div className="mx-auto w-full max-w-sm">
+                        <List
+                            header={
+                                <Text variant="footnote" weight="medium" className="px-4">
+                                    Settings
+                                </Text>
+                            }
+                            surface_class_name="rounded-2xl border border-ui-border bg-ui-fill-subtle"
+                        >
+                            {LIBRARY_ROWS.map((row) => (
+                                <ListRow
+                                    key={row.key}
+                                    title={row.title}
+                                    subtitle={row.subtitle}
+                                    on_click={() => showcase_controller.log("List", "click", row.title)}
+                                />
+                            ))}
+                        </List>
+                    </div>
+                </div>
+            </StageSection>
+
+            <StageSection title="Group">
+                <div className="rounded-3xl border border-ui-border bg-background p-5">
+                    <div className="mx-auto w-full max-w-sm">
+                        <List surface_class_name="rounded-2xl border border-ui-separator bg-ui-fill-faint">
+                            <ListRow title="Morning" subtitle="12 tracks" />
+                        </List>
+                    </div>
+                </div>
+            </StageSection>
         </div>
     )
 }
@@ -112,7 +146,7 @@ function AccordionDemo() {
                     <Accordion
                         items={SECTIONS}
                         multiple={multiple}
-                        value={multiple ? open_keys : open_key}
+                        expanded={multiple ? open_keys : open_key}
                         on_change={(next) => {
                             if (multiple) {
                                 const keys = Array.isArray(next) ? next : next === "" ? [] : [next]
@@ -152,7 +186,7 @@ function AccordionDemo() {
                     <div className="mx-auto w-full max-w-sm">
                         <Accordion
                             items={SECTIONS}
-                            default_value="storage"
+                            default_expanded="storage"
                             on_change={(next) => {
                                 const detail = typeof next === "string" ? next || "none" : next.join(",") || "none"
                                 showcase_controller.log("Accordion", "change", `uncontrolled=${detail}`)
@@ -181,13 +215,6 @@ function TreeviewDemo() {
     const [expanded, set_expanded] = useState<string[]>(["library"])
     const [selected_key, set_selected_key] = useState("")
 
-    const toggle_node = (key: string, is_expanded: boolean) => {
-        set_expanded((current) =>
-            is_expanded ? (current.includes(key) ? current : [...current, key]) : current.filter((item) => item !== key)
-        )
-        showcase_controller.log("Treeview", "toggle", `${key}=${is_expanded}`)
-    }
-
     return (
         <div className="flex flex-col gap-6">
             <StageCanvas>
@@ -196,7 +223,10 @@ function TreeviewDemo() {
                         nodes={LIBRARY_TREE}
                         expanded={expanded}
                         selected_key={selected_key}
-                        on_toggle={toggle_node}
+                        on_change={(next) => {
+                            set_expanded(next)
+                            showcase_controller.log("Treeview", "change", next.join(",") || "none")
+                        }}
                         on_select={(key) => {
                             set_selected_key(key)
                             showcase_controller.log("Treeview", "select", key)
@@ -228,8 +258,12 @@ function TreeviewDemo() {
                         <Treeview
                             nodes={LIBRARY_TREE}
                             default_expanded={["library"]}
-                            on_toggle={(key, is_expanded) =>
-                                showcase_controller.log("Treeview", "toggle", `uncontrolled ${key}=${is_expanded}`)
+                            on_change={(next) =>
+                                showcase_controller.log(
+                                    "Treeview",
+                                    "change",
+                                    `uncontrolled ${next.join(",") || "none"}`
+                                )
                             }
                             on_select={(key) => showcase_controller.log("Treeview", "select", `uncontrolled ${key}`)}
                         />

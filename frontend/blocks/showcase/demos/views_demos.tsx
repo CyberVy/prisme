@@ -27,10 +27,10 @@ import type { ChoicePillItem, EmptyStateSize, MenuSection, TextTone, TextVariant
 const TEXT_VARIANTS: TextVariant[] = ["title", "headline", "body", "callout", "caption", "footnote", "overline"]
 
 const TEXT_TONE_PILLS: ChoicePillItem[] = [
-    { value: "primary", content: <span className="px-2.5 py-1 text-xs">Primary</span> },
-    { value: "secondary", content: <span className="px-2.5 py-1 text-xs">Secondary</span> },
-    { value: "tertiary", content: <span className="px-2.5 py-1 text-xs">Tertiary</span> },
-    { value: "destructive", content: <span className="px-2.5 py-1 text-xs">Destructive</span> }
+    { value: "primary", label: <span className="px-2.5 py-1 text-xs">Primary</span> },
+    { value: "secondary", label: <span className="px-2.5 py-1 text-xs">Secondary</span> },
+    { value: "tertiary", label: <span className="px-2.5 py-1 text-xs">Tertiary</span> },
+    { value: "destructive", label: <span className="px-2.5 py-1 text-xs">Destructive</span> }
 ]
 
 /** Dedicated Text typographic scale inspector with live tone and monospace toggles. */
@@ -61,7 +61,7 @@ function TextDemo() {
             <StageControls>
                 <StageControlRow label="Tone">
                     <ChoicePills
-                        items={TEXT_TONE_PILLS}
+                        options={TEXT_TONE_PILLS}
                         value={tone}
                         on_change={(next) => {
                             if (next) set_tone(next as TextTone)
@@ -77,14 +77,14 @@ function TextDemo() {
 }
 
 const BADGE_TONE_PILLS: ChoicePillItem[] = [
-    { value: "solid", content: <span className="px-3 py-1 text-xs">Solid</span> },
-    { value: "subtle", content: <span className="px-3 py-1 text-xs">Subtle</span> },
-    { value: "overlay", content: <span className="px-3 py-1 text-xs">Overlay</span> }
+    { value: "solid", label: <span className="px-3 py-1 text-xs">Solid</span> },
+    { value: "subtle", label: <span className="px-3 py-1 text-xs">Subtle</span> },
+    { value: "overlay", label: <span className="px-3 py-1 text-xs">Overlay</span> }
 ]
 
 const BADGE_SHAPE_PILLS: ChoicePillItem[] = [
-    { value: "pill", content: <span className="px-3 py-1 text-xs">Pill</span> },
-    { value: "rounded", content: <span className="px-3 py-1 text-xs">Rounded</span> }
+    { value: "pill", label: <span className="px-3 py-1 text-xs">Pill</span> },
+    { value: "rounded", label: <span className="px-3 py-1 text-xs">Rounded</span> }
 ]
 
 /** Dedicated Badge stage with interactive tone/shape/mono controls and full set preview. */
@@ -120,7 +120,7 @@ function BadgeDemo() {
             <StageControls>
                 <StageControlRow label="Tone">
                     <ChoicePills
-                        items={BADGE_TONE_PILLS}
+                        options={BADGE_TONE_PILLS}
                         value={tone}
                         on_change={(next) => {
                             if (next) set_tone(next as "solid" | "subtle" | "overlay")
@@ -129,7 +129,7 @@ function BadgeDemo() {
                 </StageControlRow>
                 <StageControlRow label="Shape">
                     <ChoicePills
-                        items={BADGE_SHAPE_PILLS}
+                        options={BADGE_SHAPE_PILLS}
                         value={shape}
                         on_change={(next) => {
                             if (next) set_shape(next as "pill" | "rounded")
@@ -498,8 +498,8 @@ function ListRowDemo() {
 }
 
 const EMPTY_SIZE_PILLS: ChoicePillItem[] = [
-    { value: "page", content: <span className="px-3 py-1 text-xs">Page</span> },
-    { value: "inline", content: <span className="px-3 py-1 text-xs">Inline</span> }
+    { value: "page", label: <span className="px-3 py-1 text-xs">Page</span> },
+    { value: "inline", label: <span className="px-3 py-1 text-xs">Inline</span> }
 ]
 
 /** Full-height EmptyState stage modeled after UIContentUnavailableView. */
@@ -536,7 +536,7 @@ function EmptyStateDemo() {
             <StageControls>
                 <StageControlRow label="Size">
                     <ChoicePills
-                        items={EMPTY_SIZE_PILLS}
+                        options={EMPTY_SIZE_PILLS}
                         value={empty_size}
                         on_change={(next) => {
                             if (next) set_empty_size(next as EmptyStateSize)

@@ -6,6 +6,7 @@ import { join_classes } from "../utils"
 import { Menu } from "./Menu"
 import { TextField } from "./TextField"
 
+import type { TextFieldShape } from "./TextField"
 import type { ReactNode, Ref } from "react"
 
 export type AutocompleteItem = {
@@ -15,12 +16,18 @@ export type AutocompleteItem = {
 }
 
 export type AutocompleteProps = {
-    items: AutocompleteItem[]
+    options: AutocompleteItem[]
     value?: string
     default_value?: string
     placeholder?: string
     on_change?: (value: string) => void
     on_select?: (item: AutocompleteItem) => void
+    shape?: TextFieldShape
+    bordered?: boolean
+    padded?: boolean
+    disabled?: boolean
+    input_text_class_name?: string
+    input_padding_class_name?: string
     className?: string
     ref?: Ref<HTMLDivElement>
 }
@@ -37,12 +44,18 @@ function matching_items(items: readonly AutocompleteItem[], query: string): Auto
 }
 
 function Autocomplete({
-    items,
+    options,
     value: controlled_value,
     default_value = "",
     placeholder,
     on_change,
     on_select,
+    shape,
+    bordered,
+    padded,
+    disabled,
+    input_text_class_name,
+    input_padding_class_name,
     className,
     ref
 }: AutocompleteProps) {
@@ -61,7 +74,7 @@ function Autocomplete({
 
     const is_controlled = controlled_value !== undefined
     const current_value = is_controlled ? controlled_value : internal_value
-    const matches = matching_items(items, current_value)
+    const matches = matching_items(options, current_value)
     const is_open = current_value.trim().length > 0 && matches.length > 0 && closed_for !== current_value
 
     const commit = (next_value: string) => {
@@ -91,6 +104,12 @@ function Autocomplete({
                     show_clear={false}
                     on_change={commit}
                     className="bg-background"
+                    shape={shape}
+                    bordered={bordered}
+                    padded={padded}
+                    disabled={disabled}
+                    input_text_class_name={input_text_class_name}
+                    input_padding_class_name={input_padding_class_name}
                 />
             }
         >
@@ -105,7 +124,7 @@ function Autocomplete({
                     }
                 ]}
                 on_select={(key) => {
-                    const item = items.find((entry) => entry.value === key)
+                    const item = options.find((entry) => entry.value === key)
                     if (item) select_item(item)
                 }}
             />

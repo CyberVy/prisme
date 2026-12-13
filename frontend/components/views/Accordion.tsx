@@ -16,10 +16,10 @@ export type AccordionItem = {
 
 export type AccordionProps = {
     items: AccordionItem[]
-    value?: string | string[]
-    default_value?: string | string[]
+    expanded?: string | string[]
+    default_expanded?: string | string[]
     multiple?: boolean
-    on_change?: (value: string | string[]) => void
+    on_change?: (expanded: string | string[]) => void
     className?: string
     ref?: Ref<HTMLDivElement>
 }
@@ -78,14 +78,14 @@ function AccordionPanel({ open, panel_id, labelled_by, children }: AccordionPane
 }
 
 /**
- * Disclosure stack. Without multiple, value is one key or "". With multiple, value is a key array.
- * Passing value makes the accordion controlled.
+ * Disclosure stack. Without multiple, expanded is one key or "". With multiple, expanded is a key array.
+ * Passing expanded makes the accordion controlled.
  */
-function Accordion({ items, value, default_value, multiple = false, on_change, className, ref }: AccordionProps) {
+function Accordion({ items, expanded, default_expanded, multiple = false, on_change, className, ref }: AccordionProps) {
     const base_id = useId()
-    const is_controlled = value !== undefined
-    const [stored_keys, set_stored_keys] = useState(() => accordion_open_keys(default_value, multiple))
-    const open_keys = is_controlled ? accordion_open_keys(value, multiple) : stored_keys
+    const is_controlled = expanded !== undefined
+    const [stored_keys, set_stored_keys] = useState(() => accordion_open_keys(default_expanded, multiple))
+    const open_keys = is_controlled ? accordion_open_keys(expanded, multiple) : stored_keys
     const visible_keys = multiple ? open_keys : open_keys.slice(0, 1)
 
     const toggle_item = (item: AccordionItem) => {

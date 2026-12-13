@@ -29,17 +29,17 @@ const BUTTON_SHAPES: ButtonShape[] = ["rounded", "pill"]
 
 const BUTTON_VARIANT_PILLS: ChoicePillItem[] = BUTTON_VARIANTS.map((variant) => ({
     value: variant,
-    content: <span className="px-2.5 py-1 text-xs capitalize">{variant}</span>
+    label: <span className="px-2.5 py-1 text-xs capitalize">{variant}</span>
 }))
 
 const BUTTON_SIZE_PILLS: ChoicePillItem[] = BUTTON_SIZES.map((size) => ({
     value: size,
-    content: <span className="px-2.5 py-1 text-xs font-mono">{size}</span>
+    label: <span className="px-2.5 py-1 text-xs font-mono">{size}</span>
 }))
 
 const BUTTON_SHAPE_PILLS: ChoicePillItem[] = BUTTON_SHAPES.map((shape) => ({
     value: shape,
-    content: <span className="px-2.5 py-1 text-xs capitalize">{shape}</span>
+    label: <span className="px-2.5 py-1 text-xs capitalize">{shape}</span>
 }))
 
 /** Interactive Button playground with live variant/size/shape controls and full matrix below. */
@@ -78,7 +78,7 @@ function ButtonDemo() {
             >
                 <StageControlRow label="Variant">
                     <ChoicePills
-                        items={BUTTON_VARIANT_PILLS}
+                        options={BUTTON_VARIANT_PILLS}
                         value={variant}
                         on_change={(next) => {
                             if (next) set_variant(next as ButtonVariant)
@@ -87,7 +87,7 @@ function ButtonDemo() {
                 </StageControlRow>
                 <StageControlRow label="Size">
                     <ChoicePills
-                        items={BUTTON_SIZE_PILLS}
+                        options={BUTTON_SIZE_PILLS}
                         value={size}
                         on_change={(next) => {
                             if (next) set_size(next as ButtonSize)
@@ -96,7 +96,7 @@ function ButtonDemo() {
                 </StageControlRow>
                 <StageControlRow label="Shape">
                     <ChoicePills
-                        items={BUTTON_SHAPE_PILLS}
+                        options={BUTTON_SHAPE_PILLS}
                         value={shape}
                         on_change={(next) => {
                             if (next) set_shape(next as ButtonShape)
@@ -253,8 +253,8 @@ function SwitchDemo() {
 }
 
 const TEXTFIELD_SHAPE_PILLS: ChoicePillItem[] = [
-    { value: "field", content: <span className="px-3 py-1 text-xs">Field</span> },
-    { value: "pill", content: <span className="px-3 py-1 text-xs">Pill Search</span> }
+    { value: "field", label: <span className="px-3 py-1 text-xs">Field</span> },
+    { value: "pill", label: <span className="px-3 py-1 text-xs">Pill Search</span> }
 ]
 
 /** Dedicated TextField stage with live shape, icon, clear, and submit toggles. */
@@ -298,7 +298,7 @@ function TextFieldDemo() {
             <StageControls>
                 <StageControlRow label="Shape">
                     <ChoicePills
-                        items={TEXTFIELD_SHAPE_PILLS}
+                        options={TEXTFIELD_SHAPE_PILLS}
                         value={shape}
                         on_change={(next) => {
                             if (next) {
@@ -333,13 +333,13 @@ const SELECT_OPTIONS: SelectOption<string>[] = [
 ]
 
 const SELECT_PLACEMENT_PILLS: ChoicePillItem[] = [
-    { value: "bottom", content: <span className="px-3 py-1 text-xs">Bottom</span> },
-    { value: "top", content: <span className="px-3 py-1 text-xs">Top</span> }
+    { value: "bottom", label: <span className="px-3 py-1 text-xs">Bottom</span> },
+    { value: "top", label: <span className="px-3 py-1 text-xs">Top</span> }
 ]
 
 const SELECT_ALIGN_PILLS: ChoicePillItem[] = [
-    { value: "left", content: <span className="px-3 py-1 text-xs">Left</span> },
-    { value: "right", content: <span className="px-3 py-1 text-xs">Right</span> }
+    { value: "left", label: <span className="px-3 py-1 text-xs">Left</span> },
+    { value: "right", label: <span className="px-3 py-1 text-xs">Right</span> }
 ]
 
 /** Centered Select stage with ample vertical clearance for top and bottom dropdowns. */
@@ -376,7 +376,7 @@ function SelectDemo() {
             >
                 <StageControlRow label="Dropdown Placement" description="Open menu below or above the trigger">
                     <ChoicePills
-                        items={SELECT_PLACEMENT_PILLS}
+                        options={SELECT_PLACEMENT_PILLS}
                         value={placement}
                         on_change={(next) => {
                             if (next) set_placement(next as "bottom" | "top")
@@ -385,7 +385,7 @@ function SelectDemo() {
                 </StageControlRow>
                 <StageControlRow label="Horizontal Align">
                     <ChoicePills
-                        items={SELECT_ALIGN_PILLS}
+                        options={SELECT_ALIGN_PILLS}
                         value={align}
                         on_change={(next) => {
                             if (next) set_align(next as "left" | "right")
@@ -403,7 +403,7 @@ function SelectDemo() {
 const PILL_ITEMS: ChoicePillItem[] = [
     {
         value: "all",
-        content: (
+        label: (
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
                 <Compass size={13} />
                 <span>Explore</span>
@@ -412,7 +412,7 @@ const PILL_ITEMS: ChoicePillItem[] = [
     },
     {
         value: "trending",
-        content: (
+        label: (
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
                 <Flame size={13} />
                 <span>Trending</span>
@@ -421,7 +421,7 @@ const PILL_ITEMS: ChoicePillItem[] = [
     },
     {
         value: "filtered",
-        content: (
+        label: (
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
                 <SlidersHorizontal size={13} />
                 <span>Filtered</span>
@@ -439,7 +439,7 @@ function ChoicePillsDemo() {
             <StageCanvas>
                 <div className="flex flex-col items-center gap-4">
                     <ChoicePills
-                        items={PILL_ITEMS}
+                        options={PILL_ITEMS}
                         value={selected_pill}
                         on_change={(next) => {
                             set_selected_pill(next)

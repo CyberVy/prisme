@@ -44,6 +44,18 @@ function TextFieldTypeDemo() {
                     <Switch checked={concealed} on_change={set_concealed} />
                 </StageControlRow>
             </StageControls>
+
+            <StageSection title="Disabled">
+                <div className="rounded-3xl border border-ui-border bg-ui-fill-faint p-5">
+                    <TextField default_value="Locked" disabled placeholder="Disabled" />
+                </div>
+            </StageSection>
+
+            <StageSection title="Plain">
+                <div className="rounded-3xl border border-ui-border bg-ui-fill-faint p-5">
+                    <TextField shape="none" bordered={false} padded={false} placeholder="Plain" />
+                </div>
+            </StageSection>
         </div>
     )
 }
@@ -74,6 +86,19 @@ function TextAreaDemo() {
                     <TextArea default_value={"Alpha\nBeta"} rows={3} />
                 </div>
             </StageSection>
+
+            <StageSection title="Notes">
+                <div className="rounded-3xl border border-ui-border bg-ui-fill-faint p-5">
+                    <TextArea
+                        bordered={false}
+                        padded={false}
+                        resize="none"
+                        text_class_name="text-ui-label"
+                        className="p-4"
+                        default_value="Notes"
+                    />
+                </div>
+            </StageSection>
         </div>
     )
 }
@@ -87,7 +112,7 @@ function AutocompleteDemo() {
             <StageCanvas align="stretch">
                 <div className="w-full max-w-sm">
                     <Autocomplete
-                        items={PEOPLE}
+                        options={PEOPLE}
                         value={value}
                         placeholder="Search people"
                         on_change={set_value}
@@ -116,7 +141,7 @@ function AutocompleteDemo() {
             <StageSection title="Uncontrolled" description="Selecting an item writes its value and closes the menu.">
                 <div className="rounded-3xl border border-ui-border bg-ui-fill-faint p-5">
                     <Autocomplete
-                        items={PEOPLE}
+                        options={PEOPLE}
                         placeholder="Uncontrolled"
                         on_select={(item) =>
                             showcase_controller.log("Autocomplete", "select", `uncontrolled=${item.value}`)

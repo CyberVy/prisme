@@ -7,6 +7,7 @@ import type { ReactNode, Ref } from "react"
 export type GaugeProps = {
     value: number
     max?: number
+    size?: number
     label?: ReactNode
     aria_label?: string
     className?: string
@@ -23,7 +24,7 @@ function clamp_progress(value: number, max: number): { ratio: number; clamped: n
 }
 
 /** Circular meter. The arc is a currentColor stroke; the center slot holds label. */
-function Gauge({ value, max = 1, label, aria_label, className, ref }: GaugeProps) {
+function Gauge({ value, max = 1, size, label, aria_label, className, ref }: GaugeProps) {
     const { ratio, clamped } = clamp_progress(value, max)
 
     return (
@@ -34,8 +35,10 @@ function Gauge({ value, max = 1, label, aria_label, className, ref }: GaugeProps
             aria-valuemin={0}
             aria-valuemax={max}
             aria-valuenow={clamped}
+            style={size == null ? undefined : { width: size, height: size }}
             className={join_classes(
-                "relative inline-flex size-24 shrink-0 items-center justify-center text-ui-label",
+                "relative inline-flex shrink-0 items-center justify-center text-ui-label",
+                size == null && "size-24",
                 className
             )}
         >

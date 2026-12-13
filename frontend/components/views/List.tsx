@@ -9,16 +9,23 @@ export type ListProps = {
     header?: ReactNode
     footer?: ReactNode
     inset?: boolean
+    surface_class_name?: string
     children?: ReactNode
     className?: string
     ref?: Ref<HTMLDivElement>
 }
 
 /** Grouped surface for arbitrary rows. Inset draws one rounded container; children are not cloned. */
-function List({ header, footer, inset = true, children, className, ref }: ListProps) {
+function List({ header, footer, inset = true, surface_class_name, children, className, ref }: ListProps) {
+    const surface_class = !inset
+        ? false
+        : surface_class_name === undefined
+          ? "overflow-hidden rounded-2xl border border-ui-border bg-background"
+          : join_classes("overflow-hidden", surface_class_name)
+
     return (
         <div ref={ref} className={join_classes("flex w-full min-w-0 flex-col", className)}>
-            {header != null && (
+            {typeof header === "string" ? (
                 <Text
                     as="div"
                     variant="caption"
@@ -28,11 +35,13 @@ function List({ header, footer, inset = true, children, className, ref }: ListPr
                 >
                     {header}
                 </Text>
+            ) : (
+                header
             )}
             <div
                 className={join_classes(
-                    "flex flex-col [&>*]:rounded-none [&>*:not(:first-of-type)]:border-t [&>*:not(:first-of-type)]:border-ui-separator",
-                    inset && "overflow-hidden rounded-2xl border border-ui-border bg-background"
+                    "flex flex-col *:rounded-none [&>*:not(:first-of-type)]:border-t [&>*:not(:first-of-type)]:border-ui-separator",
+                    surface_class
                 )}
             >
                 {children}

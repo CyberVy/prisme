@@ -2,44 +2,41 @@
 
 import { join_classes } from "../utils"
 
-import type { Ref } from "react"
-
-export type PreloaderSize = "sm" | "md"
+import type { CSSProperties, Ref } from "react"
 
 export type PreloaderProps = {
-    size?: PreloaderSize
+    size?: number
+    stroke_width?: number
     aria_label?: string
     className?: string
     ref?: Ref<HTMLDivElement>
 }
 
-const SIZE_CLASS: Record<PreloaderSize, string> = {
-    sm: "size-5",
-    md: "size-8"
-}
+const TRACK_COLOR = "color-mix(in srgb, currentColor 20%, transparent)"
 
-/** Ring spinner. sm is 20px and md is 32px. The spin animates transform only. */
-function Preloader({ size = "md", aria_label = "Loading", className, ref }: PreloaderProps) {
+/** Ring spinner. Omitted size stays size-8. A numeric size is CSS pixels. One quarter of the ring is solid and the rest is 20% of the current color. The spin animates transform only. */
+function Preloader({ size, stroke_width, aria_label = "Loading", className, ref }: PreloaderProps) {
+    const ring_stroke_width = stroke_width ?? 2.5
+    const ring_style: CSSProperties = {
+        borderWidth: ring_stroke_width,
+        borderStyle: "solid",
+        borderColor: TRACK_COLOR,
+        borderTopColor: "currentColor"
+    }
+
     return (
         <div
             ref={ref}
             role="status"
             aria-label={aria_label}
-            className={join_classes("inline-flex shrink-0 items-center justify-center", SIZE_CLASS[size], className)}
+            style={size == null ? undefined : { width: size, height: size }}
+            className={join_classes(
+                "inline-flex shrink-0 items-center justify-center",
+                size == null && "size-8",
+                className
+            )}
         >
-            <svg viewBox="0 0 24 24" className="size-full origin-center animate-spin" aria-hidden="true" fill="none">
-                <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity={0.2} strokeWidth="2.5" />
-                <circle
-                    cx="12"
-                    cy="12"
-                    r="9"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    pathLength="100"
-                    strokeDasharray="28 72"
-                />
-            </svg>
+            <div aria-hidden="true" className="size-full rounded-full animate-spin" style={ring_style} />
         </div>
     )
 }

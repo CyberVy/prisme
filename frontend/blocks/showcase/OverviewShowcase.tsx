@@ -168,8 +168,8 @@ function read_runtime_snapshot(): RuntimeSnapshot {
 }
 
 const TOOLBAR_LAYOUT_ITEMS = [
-    { value: "bottom-floating", content: <span className="px-3 py-1 text-xs">Bottom Floating</span> },
-    { value: "top-floating", content: <span className="px-3 py-1 text-xs">Top Floating</span> }
+    { value: "bottom-floating", label: <span className="px-3 py-1 text-xs">Bottom Floating</span> },
+    { value: "top-floating", label: <span className="px-3 py-1 text-xs">Top Floating</span> }
 ]
 
 const QUICK_JUMP_TABS: { id: ShowcaseCatalogTabId; label: string; icon: typeof Layers }[] = [
@@ -562,7 +562,7 @@ function OverviewShowcase() {
                                 space=&quot;document&quot; · {document_segment}
                             </Badge>
                         </div>
-                        <div className="mx-auto w-full max-w-[268px] rounded-xl border border-dashed border-ui-label-tertiary/60 p-1">
+                        <div className="mx-auto w-full max-w-67 rounded-xl border border-dashed border-ui-label-tertiary/60 p-1">
                             <NativeSurface
                                 id="overview-document-segmented"
                                 kind="segmented_control"
@@ -643,7 +643,7 @@ function OverviewShowcase() {
                                     set_document_menu_key(event.payload.key)
                                     showcase_controller.log("NativeSurface", "document_menu", event.payload.key)
                                 }}
-                                className="h-9 w-[124px]"
+                                className="h-9 w-31"
                                 fallback={
                                     <Button
                                         variant="secondary"
@@ -654,7 +654,7 @@ function OverviewShowcase() {
                                             set_document_menu_key(next)
                                             showcase_controller.log("NativeSurface", "document_menu_fallback", next)
                                         }}
-                                        className="w-[124px]"
+                                        className="w-31"
                                     >
                                         Actions ({document_menu_key})
                                     </Button>
@@ -753,7 +753,7 @@ function OverviewShowcase() {
                             </Text>
                         </div>
                         <ChoicePills
-                            items={TOOLBAR_LAYOUT_ITEMS}
+                            options={TOOLBAR_LAYOUT_ITEMS}
                             value={toolbar_layout}
                             on_change={(next) => {
                                 if (next) {

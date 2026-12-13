@@ -5,6 +5,8 @@ import { HapticContainer } from "../feedback/HapticContainer"
 import { join_classes } from "../utils"
 import type { InputHTMLAttributes, KeyboardEvent, ReactNode, Ref } from "react"
 
+export type TextFieldShape = "field" | "pill" | "none"
+
 export type TextFieldProps = {
     value?: string
     default_value?: string
@@ -20,7 +22,12 @@ export type TextFieldProps = {
     auto_focus?: boolean
     input_ref?: Ref<HTMLInputElement>
     input_class_name?: string
-    shape?: "field" | "pill"
+    shape?: TextFieldShape
+    bordered?: boolean
+    padded?: boolean
+    disabled?: boolean
+    input_text_class_name?: string
+    input_padding_class_name?: string
     className?: string
     ref?: Ref<HTMLDivElement>
 }
@@ -41,6 +48,11 @@ function TextField({
     input_ref,
     input_class_name,
     shape = "field",
+    bordered = true,
+    padded = true,
+    disabled,
+    input_text_class_name,
+    input_padding_class_name,
     className,
     ref
 }: TextFieldProps) {
@@ -97,13 +109,20 @@ function TextField({
         right_padding = "pr-9"
     }
 
-    const shape_class = shape === "pill" ? "rounded-full" : "rounded-xl"
+    const shape_class = shape === "pill" ? "rounded-full" : shape === "none" ? undefined : "rounded-xl"
+    const input_padding_class =
+        input_padding_class_name !== undefined
+            ? input_padding_class_name
+            : join_classes(icon ? "pl-9" : "pl-3.5", right_padding)
 
     return (
         <div
             ref={ref}
             className={join_classes(
-                "relative flex items-center w-full py-2 border border-ui-border focus-within:ring-1 focus-within:ring-ui-border-strong",
+                "relative flex items-center w-full",
+                padded && "py-2",
+                bordered && "border border-ui-border",
+                "focus-within:ring-1 focus-within:ring-ui-border-strong",
                 shape_class,
                 className
             )}
@@ -116,15 +135,17 @@ function TextField({
             <input
                 ref={input_ref}
                 type={type}
+                disabled={disabled}
                 autoFocus={auto_focus}
                 placeholder={placeholder}
                 value={current_value}
                 onChange={(event) => handle_change(event.target.value)}
                 onKeyDown={handle_key_down}
                 className={join_classes(
-                    "w-full bg-transparent focus:outline-none transition-all duration-200 text-ui-label-strong placeholder:text-ui-label-tertiary",
-                    icon ? "pl-9" : "pl-3.5",
-                    right_padding,
+                    "w-full bg-transparent focus:outline-none transition-all duration-200",
+                    input_text_class_name ?? "text-ui-label-strong",
+                    "placeholder:text-ui-label-tertiary disabled:cursor-not-allowed disabled:opacity-45",
+                    input_padding_class,
                     input_class_name
                 )}
             />

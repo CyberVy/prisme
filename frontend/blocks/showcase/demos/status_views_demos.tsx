@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Tag } from "lucide-react"
+import { Download, Tag } from "lucide-react"
 import { Badge, Breadcrumbs, Button, Chip, Gauge, Preloader, ProgressBar, Skeleton, Switch, Text } from "@/components"
 import { showcase_controller } from "@/core/controllers"
 import { StageCanvas, StageControlRow, StageControls } from "../ShowcaseLayout"
@@ -129,15 +129,21 @@ function PreloaderDemo() {
             <StageCanvas>
                 <div className="flex items-end gap-10">
                     <div className="flex flex-col items-center gap-3">
-                        <Preloader size="sm" aria_label="Small preloader" />
+                        <Preloader size={20} aria_label="20 pixel preloader" />
                         <Text variant="footnote" tone="tertiary" mono>
-                            sm
+                            20
                         </Text>
                     </div>
                     <div className="flex flex-col items-center gap-3">
-                        <Preloader aria_label="Medium preloader" />
+                        <Preloader aria_label="Default preloader" />
                         <Text variant="footnote" tone="tertiary" mono>
-                            md
+                            default
+                        </Text>
+                    </div>
+                    <div className="flex flex-col items-center gap-3">
+                        <Preloader size={40} stroke_width={2} aria_label="40 pixel preloader" />
+                        <Text variant="footnote" tone="tertiary" mono>
+                            40
                         </Text>
                     </div>
                 </div>
@@ -180,6 +186,12 @@ function ProgressBarDemo() {
                         <ProgressStop value={1} label="At full" />
                         <ProgressStop value={1.5} label="Over max" />
                         <ProgressStop value={0.25} label="Indeterminate" indeterminate />
+                        <div className="flex flex-col gap-1.5">
+                            <Text variant="footnote" tone="tertiary" mono>
+                                hover
+                            </Text>
+                            <ProgressBar value={0.5} track_class_name="bg-ui-fill-hover" aria_label="Hover track" />
+                        </div>
                     </div>
                 </div>
             </StageCanvas>
@@ -226,6 +238,7 @@ function GaugeDemo() {
                         <GaugeStop value={0} label="At 0" caption="0" />
                         <GaugeStop value={1} label="At full" caption="1" />
                         <GaugeStop value={1.5} label="Over max" caption="1.5" />
+                        <Gauge value={0.75} size={24} label={<Download size={12} />} aria_label="24 pixel gauge" />
                     </div>
                 </div>
             </StageCanvas>

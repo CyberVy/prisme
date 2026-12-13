@@ -68,7 +68,7 @@ function ToastDemo() {
             >
                 <StageControlRow label="Position">
                     <Segmented
-                        items={TOAST_POSITIONS}
+                        options={TOAST_POSITIONS}
                         value={position}
                         on_change={(next) => set_position(next as ToastPosition)}
                     />
@@ -209,7 +209,7 @@ function PanelDemo() {
                 }
             >
                 <StageControlRow label="Side">
-                    <Segmented items={PANEL_SIDES} value={side} on_change={(next) => set_side(next as PanelSide)} />
+                    <Segmented options={PANEL_SIDES} value={side} on_change={(next) => set_side(next as PanelSide)} />
                 </StageControlRow>
             </StageControls>
 

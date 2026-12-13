@@ -9,6 +9,8 @@ import { Image } from "../views/Image"
 import { Text } from "../views/Text"
 import { FullscreenSheet } from "./FullscreenSheet"
 
+import type { Ref } from "react"
+
 export type PhotoBrowserItem = {
     key: string
     src: string
@@ -23,6 +25,8 @@ export type PhotoBrowserProps = {
     default_index?: number
     on_index_change?: (index: number) => void
     className?: string
+    z_index?: number
+    ref?: Ref<HTMLDivElement>
 }
 
 function clamp_index(index: number, count: number): number {
@@ -42,7 +46,9 @@ function PhotoBrowser({
     index,
     default_index = 0,
     on_index_change,
-    className
+    className,
+    z_index,
+    ref
 }: PhotoBrowserProps) {
     const count = items.length
     const is_controlled = index !== undefined
@@ -51,7 +57,13 @@ function PhotoBrowser({
     const counter = count === 0 ? "0 / 0" : `${current_index + 1} / ${count}`
 
     return (
-        <FullscreenSheet open={open} on_close={on_close} className={join_classes("flex flex-col", className)}>
+        <FullscreenSheet
+            ref={ref}
+            open={open}
+            on_close={on_close}
+            z_index={z_index}
+            className={join_classes("flex flex-col", className)}
+        >
             <div className="grid shrink-0 grid-cols-[2rem_1fr_2rem] items-center gap-3 px-3 py-3">
                 <Button variant="ghost" size="icon" shape="pill" aria-label="Close" onClick={on_close}>
                     <X size={16} aria-hidden="true" />

@@ -337,9 +337,9 @@ function ActionSheetDemo() {
 }
 
 const LONG_PRESS_ITEMS = [
-    { value: "200", content: <span className="px-3 py-1 text-xs font-mono">200ms</span> },
-    { value: "300", content: <span className="px-3 py-1 text-xs font-mono">300ms</span> },
-    { value: "500", content: <span className="px-3 py-1 text-xs font-mono">500ms</span> }
+    { value: "200", label: <span className="px-3 py-1 text-xs font-mono">200ms</span> },
+    { value: "300", label: <span className="px-3 py-1 text-xs font-mono">300ms</span> },
+    { value: "500", label: <span className="px-3 py-1 text-xs font-mono">500ms</span> }
 ]
 
 /** Large interactive hit-area stage for ContextMenu right-click, long-press, and tap coexistence. */
@@ -413,7 +413,7 @@ function ContextMenuDemo() {
             <StageControls>
                 <StageControlRow label="Long-Press Threshold" description="Hold duration required on touch devices">
                     <ChoicePills
-                        items={LONG_PRESS_ITEMS}
+                        options={LONG_PRESS_ITEMS}
                         value={long_press_ms}
                         on_change={(next) => {
                             if (next) {
@@ -801,9 +801,9 @@ const TRANSITION_PRESETS: Record<TransitionPreset, { enter_from: TransitionStyle
 }
 
 const TRANSITION_PILL_ITEMS = [
-    { value: "fade", content: <span className="px-3 py-1 text-xs">Fade</span> },
-    { value: "scale", content: <span className="px-3 py-1 text-xs">Scale</span> },
-    { value: "slide", content: <span className="px-3 py-1 text-xs">Slide Up</span> }
+    { value: "fade", label: <span className="px-3 py-1 text-xs">Fade</span> },
+    { value: "scale", label: <span className="px-3 py-1 text-xs">Scale</span> },
+    { value: "slide", label: <span className="px-3 py-1 text-xs">Slide Up</span> }
 ]
 
 /** Dedicated GPU Transition stage with live enter/exit toggling and preset selection. */
@@ -842,7 +842,7 @@ function TransitionDemo() {
             <StageControls>
                 <StageControlRow label="Motion Preset">
                     <ChoicePills
-                        items={TRANSITION_PILL_ITEMS}
+                        options={TRANSITION_PILL_ITEMS}
                         value={transition_preset}
                         on_change={(next) => {
                             if (next) set_transition_preset(next as TransitionPreset)
