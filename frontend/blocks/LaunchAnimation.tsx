@@ -277,7 +277,7 @@ function LaunchLogo({ size = 192, className = "", style, ...props }: LaunchLogoP
                 xmlns="http://www.w3.org/2000/svg"
                 className="pointer-events-none absolute inset-0"
             >
-                <polygon points="96,45.5 146.5,138.5 45.5,138.5" className="fill-white dark:fill-black" />
+                <polygon points="96,45.5 146.5,138.5 45.5,138.5" className="fill-background" />
             </svg>
 
             {/* Prism Sculpted Bevel Facets (GPU transform + opacity) */}
@@ -410,11 +410,11 @@ function LaunchAnimation({ className, on_finish }: LaunchAnimationProps) {
         <div
             ref={attach_launch_timer}
             className={join_classes(
-                "fixed inset-0 z-50 flex items-center justify-center bg-white dark:bg-black text-black dark:text-white overflow-hidden transition-opacity duration-300 ease-out",
+                "fixed inset-0 z-50 flex items-center justify-center bg-background text-ui-label-strong overflow-hidden transition-opacity duration-300 ease-out",
                 className
             )}
         >
-            <LaunchLogo size={192} className="shrink-0 text-black dark:text-white" />
+            <LaunchLogo size={192} className="shrink-0 text-ui-label-strong" />
         </div>
     )
 }

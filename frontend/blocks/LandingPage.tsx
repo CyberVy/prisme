@@ -159,7 +159,7 @@ function LandingPage() {
 
             <main id="top">
                 <section className="relative overflow-hidden border-b border-ui-separator">
-                    <div className="pointer-events-none absolute inset-0 opacity-30 bg-[linear-gradient(to_right,rgba(128,128,128,.15)_1px,transparent_1px),linear-gradient(to_bottom,rgba(128,128,128,.15)_1px,transparent_1px)] bg-size-[72px_72px]" />
+                    <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,var(--ui-separator)_1px,transparent_1px),linear-gradient(to_bottom,var(--ui-separator)_1px,transparent_1px)] bg-size-[72px_72px]" />
                     <div className="relative mx-auto grid min-h-162.5 max-w-7xl items-center gap-16 px-6 py-24 lg:grid-cols-[1.1fr_.9fr] lg:px-10 lg:py-32">
                         <div>
                             <Badge
@@ -220,7 +220,7 @@ function LandingPage() {
                             </div>
                         </div>
 
-                        <div className="relative mx-auto w-full max-w-120 overflow-hidden rounded-3xl border border-ui-border bg-ui-fill-faint shadow-[0_28px_90px_rgba(0,0,0,.08)]">
+                        <div className="relative mx-auto w-full max-w-120 overflow-hidden rounded-3xl border border-ui-border bg-ui-fill-faint shadow-ui-elevated">
                             <div className="flex h-12 items-center justify-between border-b border-ui-separator px-5">
                                 <div className="flex gap-1.5">
                                     <i className="size-2 rounded-full bg-ui-fill-hover" />
