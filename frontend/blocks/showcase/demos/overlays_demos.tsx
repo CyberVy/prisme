@@ -680,7 +680,7 @@ function FullscreenSheetDemo() {
                 z_index={60}
                 className="flex flex-col"
             >
-                <div className="mx-auto flex h-full w-full max-w-2xl flex-col px-4 pt-[calc(1rem+var(--ui-top-clearance))] pb-[calc(1.25rem+var(--ui-safe-bottom))] sm:px-6">
+                <div className="mx-auto flex h-full w-full max-w-2xl flex-col px-4 pt-4 pb-[calc(1.25rem+var(--ui-safe-bottom))] sm:px-6">
                     <div className="flex items-center justify-between border-b border-ui-separator pb-4">
                         <div>
                             <Text as="div" variant="overline" tone="tertiary" mono>

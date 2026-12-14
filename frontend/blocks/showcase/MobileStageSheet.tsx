@@ -37,7 +37,7 @@ function MobileStageSheet() {
             className="flex flex-col bg-background"
         >
             {active_demo && (
-                <div className="flex h-full w-full flex-col pt-ui-top-clearance">
+                <div className="flex h-full w-full flex-col">
                     {/* Top Navigation Bar */}
                     <header className="flex shrink-0 items-center justify-between gap-2 border-b border-ui-separator px-3 py-3 sm:px-5">
                         <Button

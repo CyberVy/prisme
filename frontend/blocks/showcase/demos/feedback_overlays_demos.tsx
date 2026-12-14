@@ -237,7 +237,7 @@ function PanelDemo() {
                     showcase_controller.log("Panel", "close", "underlying-sheet")
                 }}
             >
-                <div className="flex items-start justify-between gap-4 p-4 pt-[calc(1rem+var(--ui-top-clearance))]">
+                <div className="flex items-start justify-between gap-4 p-4">
                     <Text as="div" variant="headline">
                         Sheet underneath
                     </Text>
