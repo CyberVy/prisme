@@ -159,7 +159,7 @@ function LandingPage() {
 
             <main id="top">
                 <section className="relative overflow-hidden border-b border-ui-separator">
-                    <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,var(--ui-separator)_1px,transparent_1px),linear-gradient(to_bottom,var(--ui-separator)_1px,transparent_1px)] bg-size-[72px_72px]" />
+                    <div className="pointer-events-none absolute inset-0 opacity-30 bg-[linear-gradient(to_right,color-mix(in_srgb,var(--color-decorative-neutral-500)_15%,transparent)_1px,transparent_1px),linear-gradient(to_bottom,color-mix(in_srgb,var(--color-decorative-neutral-500)_15%,transparent)_1px,transparent_1px)] bg-size-[72px_72px]" />
                     <div className="relative mx-auto grid min-h-162.5 max-w-7xl items-center gap-16 px-6 py-24 lg:grid-cols-[1.1fr_.9fr] lg:px-10 lg:py-32">
                         <div>
                             <Badge
