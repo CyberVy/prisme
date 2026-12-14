@@ -91,7 +91,9 @@ function ShowcasePage({ eyebrow, title, description, children }: ShowcasePagePro
         <div
             className={join_classes(
                 "min-h-screen w-full bg-background text-foreground",
-                is_top_toolbar ? "pt-16 pb-16" : "pt-5 pb-28"
+                is_top_toolbar
+                    ? "pt-[calc(4rem+var(--ui-top-clearance))] pb-16"
+                    : "pt-[calc(1.25rem+var(--ui-top-clearance))] pb-28"
             )}
         >
             <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 sm:px-6 lg:px-8">

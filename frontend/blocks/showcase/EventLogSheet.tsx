@@ -25,7 +25,7 @@ function EventLogSheet() {
             z_index={80}
             className="flex flex-col"
         >
-            <div className="mx-auto flex h-full w-full max-w-3xl flex-col px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4 sm:px-6">
+            <div className="mx-auto flex h-full w-full max-w-3xl flex-col px-4 pt-[calc(1rem+var(--ui-top-clearance))] pb-[calc(1.25rem+var(--ui-safe-bottom))] sm:px-6">
                 <div className="flex items-center justify-between gap-3 border-b border-ui-separator pb-4">
                     <div className="flex items-center gap-2.5">
                         <Terminal size={18} className="text-ui-label-secondary" />
