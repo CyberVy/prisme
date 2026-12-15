@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url"
 import { execSync } from "node:child_process"
 import readline from "node:readline/promises"
 import { stdin, stdout } from "node:process"
-import { create_cli, type Command, type CommandContext } from "./lib/cli_builder.js"
+import { CLI, type Command, type CommandContext } from "./lib/cli_builder.js"
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -760,7 +760,7 @@ function register_client_options(cmd: Command): Command {
 }
 
 async function main() {
-    const cli = create_cli()
+    const cli = new CLI()
 
     register_client_options(
         cli.command(
