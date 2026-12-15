@@ -14,6 +14,7 @@
         "build:cli": "esbuild cli/index.ts --bundle --platform=node --format=esm --target=node20 --outfile=cli/dist/index.js --banner:js=\"#!/usr/bin/env node\"",
         "prepare": "npm run build:cli",
         "tauri": "cargo tauri",
+        "plan": "tsx cli/plan/index.ts",
         "debug:eval": "tsx cli/debug/host/eval.ts",
         "debug:ui": "tsx cli/debug/host/ui.ts",
         "debug:lazy-container": "tsx cli/debug/checks/lazy_container_dimensions.ts",
