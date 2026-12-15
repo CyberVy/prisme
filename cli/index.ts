@@ -29,7 +29,6 @@ const IGNORED_EXACT_OR_DIR = [
     "frontend/tsconfig.tsbuildinfo",
     "draft",
     "cli/index.ts",
-    "cli/lib",
     "cli/dist"
 ]
 
@@ -98,7 +97,7 @@ type ClientMetadata = {
 
 const IGNORED_CLIENT_SCRIPTS = new Set(["cli", "build:cli", "create", "attach", "prepare"])
 
-const ATTACH_COPY_DIRS = ["frontend", "src-tauri", "public", "scripts", "cli/debug"]
+const ATTACH_COPY_DIRS = ["frontend", "src-tauri", "public", "scripts", "cli/debug", "cli/lib", "cli/plan"]
 
 const ATTACH_COPY_FILES = [
     "vite.config.ts",

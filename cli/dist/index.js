@@ -180,23 +180,15 @@ var CLI = class {
         options[option_config.option_name] = value;
         return;
       }
-      if (typeof value !== "string") {
-        throw new Error(`Repeatable option "${option_config.option_name}" must have string values`);
-      }
+      const text = value;
       const existing = options[option_config.option_name];
       if (existing === void 0) {
-        options[option_config.option_name] = [value];
+        options[option_config.option_name] = [text];
         return;
       }
       if (Array.isArray(existing)) {
-        existing.push(value);
-        return;
+        existing.push(text);
       }
-      if (typeof existing === "string") {
-        options[option_config.option_name] = [existing, value];
-        return;
-      }
-      throw new Error(`Repeatable option "${option_config.option_name}" has invalid existing value`);
     };
     const short_map = new Map(
       option_configs.filter((config) => config.short_flag).map((config) => [config.short_flag, config])
@@ -256,7 +248,6 @@ var CLI = class {
     return { args, options, unknown };
   }
 };
-var create_cli = () => new CLI();
 
 // cli/index.ts
 var __filename = fileURLToPath(import.meta.url);
@@ -280,7 +271,6 @@ var IGNORED_EXACT_OR_DIR = [
   "frontend/tsconfig.tsbuildinfo",
   "draft",
   "cli/index.ts",
-  "cli/lib",
   "cli/dist"
 ];
 var IGNORED_DIR_NAMES = /* @__PURE__ */ new Set(["xcuserdata", ".idea"]);
@@ -328,7 +318,7 @@ async function prompt_confirm(rl, question, default_yes = true) {
   return answer === "y" || answer === "yes";
 }
 var IGNORED_CLIENT_SCRIPTS = /* @__PURE__ */ new Set(["cli", "build:cli", "create", "attach", "prepare"]);
-var ATTACH_COPY_DIRS = ["frontend", "src-tauri", "public", "scripts", "cli/debug"];
+var ATTACH_COPY_DIRS = ["frontend", "src-tauri", "public", "scripts", "cli/debug", "cli/lib", "cli/plan"];
 var ATTACH_COPY_FILES = [
   "vite.config.ts",
   "postcss.config.mjs",
@@ -865,7 +855,7 @@ function register_client_options(cmd) {
   return cmd.option("-t, --title <title>", { description: "App display title (e.g. 'My App')" }).option("-i, --identifier <id>", { description: "Tauri bundle identifier (e.g. 'com.company.app')" }).option("-d, --description <desc>", { description: "Project description" }).option("-p, --port <port>", { description: "Development server port (default: 4000)" }).option("-f, --force", { description: "Force overwrite conflicting paths" }).option("-y, --yes", { description: "Skip prompts and use defaults" }).option("--install", { description: "Install dependencies automatically" }).option("--no-install", { description: "Do not install dependencies" });
 }
 async function main() {
-  const cli = create_cli();
+  const cli = new CLI();
   register_client_options(
     cli.command(
       "create",
