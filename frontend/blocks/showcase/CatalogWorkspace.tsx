@@ -69,9 +69,7 @@ function CatalogWorkspace({ tab }: CatalogWorkspaceProps) {
                 <aside
                     className={join_classes(
                         "sticky top-0 flex h-screen w-72 shrink-0 flex-col border-r border-ui-separator bg-ui-fill-faint xl:w-80",
-                        is_top_toolbar
-                            ? "pt-[calc(3.5rem+var(--ui-top-clearance))] pb-6"
-                            : "pt-[calc(1.25rem+var(--ui-top-clearance))] pb-24"
+                        is_top_toolbar ? "pt-14 pb-6" : "pt-5 pb-24"
                     )}
                 >
                     <div className="flex flex-col gap-3 px-4 pb-4">
@@ -172,9 +170,7 @@ function CatalogWorkspace({ tab }: CatalogWorkspaceProps) {
                 <main
                     className={join_classes(
                         "flex min-h-screen min-w-0 flex-1 flex-col",
-                        is_top_toolbar
-                            ? "pt-[calc(3.5rem+var(--ui-top-clearance))] pb-16"
-                            : "pt-[calc(1.25rem+var(--ui-top-clearance))] pb-28"
+                        is_top_toolbar ? "pt-14 pb-16" : "pt-5 pb-28"
                     )}
                 >
                     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-6 xl:px-10">
@@ -286,9 +282,7 @@ function CatalogWorkspace({ tab }: CatalogWorkspaceProps) {
         <div
             className={join_classes(
                 "min-h-screen w-full bg-background text-foreground",
-                is_top_toolbar
-                    ? "pt-[calc(4rem+var(--ui-top-clearance))] pb-16"
-                    : "pt-[calc(1.25rem+var(--ui-top-clearance))] pb-28"
+                is_top_toolbar ? "pt-16 pb-16" : "pt-5 pb-28"
             )}
         >
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 sm:px-6">
