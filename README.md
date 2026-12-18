@@ -50,7 +50,7 @@ npx prisme attach ../my-existing-project
 npm run attach -- ../my-existing-project
 ```
 
-The `attach` command copies `frontend/`, `src-tauri/`, `public/`, `scripts/`, `cli/debug/`, and frontend tooling configs, incrementally merges shared `.github/` workflows/actions (preserving existing host files unless `--force` is set), keeps your existing `src/` untouched, excludes client/tooling paths (`frontend`, `src-tauri`, `cli`, `vite.config.ts`, etc.) from your existing root `tsconfig.json` (isolating `@/` via `frontend/tsconfig.json`), and merges missing client scripts and dependencies into `package.json`.
+The `attach` command copies `frontend/`, `src-tauri/`, `public/`, `scripts/`, `cli/debug/`, `cli/lib/`, `cli/plan/`, and frontend tooling configs, incrementally merges shared `.github/` workflows/actions (preserving existing host files unless `--force` is set), keeps your existing `src/` untouched, excludes client/tooling paths (`frontend`, `src-tauri`, `cli`, `vite.config.ts`, etc.) from your existing root `tsconfig.json` (isolating `@/` via `frontend/tsconfig.json`), and merges missing client scripts and dependencies into `package.json`.
 
 ## Getting Started (Developing Prisme)
 
@@ -76,17 +76,14 @@ npm install
 
 ## Development Commands
 
-Development scripts are managed via `package.json`.
-
-| Command               | Description                                                                   |
-|:----------------------|:------------------------------------------------------------------------------|
-| `npm run create`      | Launches the interactive project creation wizard.                             |
-| `npm run attach`      | Attaches a Prisme client (`frontend/` + `src-tauri/`) to an existing project.|
-| `npm run dev`         | Starts the Vite dev server (port 4000), Service Worker watcher, and Debug Bridge. |
-| `npm run build`       | Builds the static export of the site and minifies the Service Worker.         |
-| `npm run start`       | Serves the production build locally (from the `dist` directory).              |
-| `npm run check`       | Runs Oxlint and TypeScript compiler check concurrently.                       |
-| `npm run tauri <cmd>` | Executes Tauri commands (e.g., `npm run tauri dev` or `npm run tauri build`). |
+```bash
+npm run create   # Create a new app with the interactive wizard
+npm run attach   # Attach a Prisme client to an existing project
+npm run dev      # Start the dev server
+npm run build    # Build for production
+npm run start    # Preview the production build (port 4000)
+npm run check    # Lint and typecheck
+```
 
 ### Running Native App
 
@@ -111,19 +108,6 @@ To build the native mobile application for production:
 npm run tauri ios build
 npm run tauri android build
 ```
-
-## Project Structure
-
-- `frontend/`: Browser/WebView frontend workspace (isolated TypeScript project via `frontend/tsconfig.json`, `@/` -> `frontend/`).
-    - `frontend/app/`: Application UI entry points, HTML shells, and root App components.
-    - `frontend/blocks/`: Business-facing React UI blocks composed from base components.
-    - `frontend/components/`: Base reusable React components and UI infrastructure.
-    - `frontend/core/`: Core domain logic and app-specific pure logic.
-    - `frontend/infra/`: Infrastructure, platform adapters, shared types, and utility libraries.
-    - `frontend/sw/`: Service Worker source code.
-- `src/` (optional in attached projects): Host/core source code checked by root `tsconfig.json` (`@/` -> `src/`), kept separate from `frontend/`.
-- `src-tauri/`: Rust backend and native configuration.
-- `public/`: Static assets, including icons and the bundled `sw.js`.
 
 ## Learn More
 
