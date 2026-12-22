@@ -2,10 +2,10 @@ import "./globals.css"
 import { lazy, Suspense, useState } from "react"
 import { useController } from "@/components/hooks"
 import { INITIAL_SHOWCASE_STATE, showcase_controller } from "@/core/controllers"
-import { LandingPage } from "./LandingPage"
+import { LandingScreen } from "./landing"
 import { LaunchAnimation } from "./LaunchAnimation"
 
-const ShowcaseWorkbench = lazy(() => import("./showcase/ShowcaseWorkbench"))
+const ShowcaseScreen = lazy(() => import("./showcase/ShowcaseScreen"))
 
 export function App() {
     const is_showcase_open = useController(showcase_controller, {
@@ -33,10 +33,10 @@ export function App() {
             >
                 {is_showcase_open ? (
                     <Suspense fallback={<div className="min-h-screen bg-background" />}>
-                        <ShowcaseWorkbench is_launch_animation_active={show_launch_animation} />
+                        <ShowcaseScreen is_launch_animation_active={show_launch_animation} />
                     </Suspense>
                 ) : (
-                    <LandingPage />
+                    <LandingScreen />
                 )}
             </div>
 

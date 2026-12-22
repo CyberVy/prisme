@@ -43,11 +43,11 @@ const SHOWCASE_VIEWS: View<ShowcaseTabId>[] = [
     }
 ]
 
-export type ShowcaseWorkbenchProps = {
+export type ShowcaseScreenProps = {
     is_launch_animation_active?: boolean
 }
 
-function ShowcaseWorkbench({ is_launch_animation_active = false }: ShowcaseWorkbenchProps) {
+function ShowcaseScreen({ is_launch_animation_active = false }: ShowcaseScreenProps) {
     const is_desktop = useMediaQuery("(min-width: 1024px)", false)
     const active_tab = useController(showcase_controller, {
         events: "change",
@@ -85,5 +85,5 @@ function ShowcaseWorkbench({ is_launch_animation_active = false }: ShowcaseWorkb
     )
 }
 
-export { ShowcaseWorkbench }
-export default ShowcaseWorkbench
+export { ShowcaseScreen }
+export default ShowcaseScreen

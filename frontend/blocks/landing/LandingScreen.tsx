@@ -92,7 +92,7 @@ function scroll_to_section(section_id: string): void {
     document.getElementById(section_id)?.scrollIntoView({ behavior: "smooth" })
 }
 
-function LandingPage() {
+function LandingScreen() {
     const [copied_command_id, set_copied_command_id] = useState<string | null>(null)
 
     const copy_command = async (id: string, command: string) => {
@@ -608,4 +608,4 @@ function LandingPage() {
     )
 }
 
-export { LandingPage }
+export { LandingScreen }
