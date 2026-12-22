@@ -26,7 +26,7 @@ import {
     Switch,
     Text,
     TextField,
-    view_switcher_controller
+    screen_switcher_controller
 } from "@/components"
 import { useController } from "@/components/hooks"
 import { INITIAL_SHOWCASE_STATE, showcase_controller } from "@/core/controllers"
@@ -84,12 +84,12 @@ const KNOWN_NATIVE_CAPABILITIES = [
     },
     {
         name: "uikit_tab_bar",
-        component: "ViewSwitcher",
+        component: "ScreenSwitcher",
         note: "Native UITabBar capsule widget"
     },
     {
         name: "uikit_segmented_control",
-        component: "ViewSwitcher",
+        component: "ScreenSwitcher",
         note: "Native UISegmentedControl widget"
     },
     {
@@ -223,12 +223,12 @@ function OverviewShowcase() {
             state.mobile_stage_demo_id === null,
         server_snapshot: false
     })
-    const is_toolbar_hidden = useController(view_switcher_controller, {
+    const is_toolbar_hidden = useController(screen_switcher_controller, {
         events: "change",
         selector: (state) => state.is_toolbar_hidden,
         server_snapshot: false
     })
-    const is_root_transitioning = useController(view_switcher_controller, {
+    const is_root_transitioning = useController(screen_switcher_controller, {
         events: "change",
         selector: (state) => state.instances["root-showcase"]?.is_transitioning ?? false,
         server_snapshot: false
@@ -342,8 +342,8 @@ function OverviewShowcase() {
                                 key={id}
                                 type="button"
                                 onClick={() => {
-                                    view_switcher_controller.switch_view(id, "root-showcase")
-                                    showcase_controller.log("ViewSwitcher", "switch_view", id)
+                                    screen_switcher_controller.switch_screen(id, "root-showcase")
+                                    showcase_controller.log("ScreenSwitcher", "switch_screen", id)
                                 }}
                                 className="flex cursor-pointer flex-col justify-between gap-4 rounded-2xl border border-ui-border bg-background p-4 text-left transition-colors hover:bg-ui-fill-subtle"
                             >
@@ -716,8 +716,8 @@ function OverviewShowcase() {
             </ShowcaseCard>
 
             <ShowcaseCard
-                title="Root ViewSwitcher Shell"
-                description="Controls the active root ViewSwitcher hosting this app, including native toolbar sync."
+                title="Root ScreenSwitcher Shell"
+                description="Controls the active root ScreenSwitcher hosting this app, including native toolbar sync."
                 badge={
                     <Badge
                         tone={
@@ -775,7 +775,7 @@ function OverviewShowcase() {
                                     Hide Global Toolbar
                                 </Text>
                                 <Text as="div" variant="caption" tone="secondary">
-                                    Calls view_switcher_controller.hide_toolbar() / show_toolbar()
+                                    Calls screen_switcher_controller.hide_toolbar() / show_toolbar()
                                 </Text>
                             </div>
                         </div>
@@ -783,11 +783,11 @@ function OverviewShowcase() {
                             checked={is_toolbar_hidden}
                             on_change={(checked) => {
                                 if (checked) {
-                                    view_switcher_controller.hide_toolbar()
-                                    showcase_controller.log("ViewSwitcher", "hide_toolbar")
+                                    screen_switcher_controller.hide_toolbar()
+                                    showcase_controller.log("ScreenSwitcher", "hide_toolbar")
                                 } else {
-                                    view_switcher_controller.show_toolbar()
-                                    showcase_controller.log("ViewSwitcher", "show_toolbar")
+                                    screen_switcher_controller.show_toolbar()
+                                    showcase_controller.log("ScreenSwitcher", "show_toolbar")
                                 }
                             }}
                         />
@@ -803,8 +803,8 @@ function OverviewShowcase() {
                                     size="sm"
                                     shape="pill"
                                     onClick={() => {
-                                        view_switcher_controller.switch_view(id, "root-showcase")
-                                        showcase_controller.log("ViewSwitcher", "switch_view", id)
+                                        screen_switcher_controller.switch_screen(id, "root-showcase")
+                                        showcase_controller.log("ScreenSwitcher", "switch_screen", id)
                                     }}
                                     className="gap-1.5"
                                 >

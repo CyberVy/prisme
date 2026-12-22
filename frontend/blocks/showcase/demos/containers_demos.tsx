@@ -14,13 +14,13 @@ import {
     ScrollSentry,
     Switch,
     Text,
-    ViewSwitcher,
+    ScreenSwitcher,
     VirtualGrid
 } from "@/components"
 import { showcase_controller } from "@/core/controllers"
 import { StageCanvas, StageControlRow, StageControls } from "../ShowcaseLayout"
 
-import type { View, VirtualGridHandle } from "@/components"
+import type { ScreenSwitcherItem, VirtualGridHandle } from "@/components"
 
 const RAIL_ITEMS = [
     { id: "rail-1", title: "Monochrome Surface", subtitle: "Card · Video 16:9", meta: "01 / 08" },
@@ -41,7 +41,7 @@ function HorizontalScrollerDemo() {
                 <div className="flex flex-col gap-4">
                     <Text variant="caption" tone="secondary">
                         Swipe horizontally across this rail on touch devices or trackpad to verify propagation stops
-                        before reaching any parent ViewSwitcher.
+                        before reaching any parent ScreenSwitcher.
                     </Text>
                     <HorizontalScroller className="gap-4 pb-2">
                         {RAIL_ITEMS.map((item) => (
@@ -71,7 +71,7 @@ function HorizontalScrollerDemo() {
     )
 }
 
-const NESTED_VIEWS: View<"alpha" | "beta" | "gamma">[] = [
+const NESTED_SCREENS: ScreenSwitcherItem<"alpha" | "beta" | "gamma">[] = [
     {
         id: "alpha",
         label: "Alpha",
@@ -81,7 +81,7 @@ const NESTED_VIEWS: View<"alpha" | "beta" | "gamma">[] = [
                     PANEL 01 / ALPHA
                 </Badge>
                 <Text as="div" variant="title" className="mt-3">
-                    Nested View: Alpha
+                    Nested Screen: Alpha
                 </Text>
                 <Text as="p" variant="body" tone="secondary" className="mt-2 max-w-lg">
                     Swipe horizontally on this card or tap the top-floating capsule to switch nested tabs without
@@ -99,10 +99,10 @@ const NESTED_VIEWS: View<"alpha" | "beta" | "gamma">[] = [
                     PANEL 02 / BETA
                 </Badge>
                 <Text as="div" variant="title" className="mt-3">
-                    Nested View: Beta
+                    Nested Screen: Beta
                 </Text>
                 <Text as="p" variant="body" tone="secondary" className="mt-2 max-w-lg">
-                    Verifies ViewSwitcherController transition lock and nested top-floating toolbar coordination.
+                    Verifies ScreenSwitcherController transition lock and nested top-floating toolbar coordination.
                 </Text>
             </div>
         )
@@ -116,7 +116,7 @@ const NESTED_VIEWS: View<"alpha" | "beta" | "gamma">[] = [
                     PANEL 03 / GAMMA
                 </Badge>
                 <Text as="div" variant="title" className="mt-3">
-                    Nested View: Gamma
+                    Nested Screen: Gamma
                 </Text>
                 <Text as="p" variant="body" tone="secondary" className="mt-2 max-w-lg">
                     Keep-alive panel preserving local DOM subtree while switching across sibling panels.
@@ -126,23 +126,23 @@ const NESTED_VIEWS: View<"alpha" | "beta" | "gamma">[] = [
     }
 ]
 
-/** Dedicated nested ViewSwitcher stage with mount control to avoid colliding with root top toolbar when idle. */
-function NestedViewSwitcherDemo() {
+/** Dedicated nested ScreenSwitcher stage with mount control to avoid colliding with root top toolbar when idle. */
+function NestedScreenSwitcherDemo() {
     const [nested_switcher_mounted, set_nested_switcher_mounted] = useState(false)
 
     return (
         <div className="flex flex-col gap-6">
             <StageCanvas align="stretch" min_height="tall">
                 {nested_switcher_mounted ? (
-                    <ViewSwitcher
+                    <ScreenSwitcher
                         id="nested-demo-switcher"
-                        views={NESTED_VIEWS}
-                        default_active_view_id="alpha"
+                        screens={NESTED_SCREENS}
+                        default_active_screen_id="alpha"
                         toolbar_layout="top-floating"
                         keep_alive_default={true}
                         className="min-h-0!"
-                        on_view_change={(view_id) =>
-                            showcase_controller.log("NestedViewSwitcher", "view_change", view_id)
+                        on_screen_change={(screen_id) =>
+                            showcase_controller.log("NestedScreenSwitcher", "screen_change", screen_id)
                         }
                     />
                 ) : (
@@ -152,10 +152,10 @@ function NestedViewSwitcherDemo() {
                         </div>
                         <div>
                             <Text as="div" variant="headline">
-                                Nested Top-Floating ViewSwitcher
+                                Nested Top-Floating ScreenSwitcher
                             </Text>
                             <Text as="p" variant="caption" tone="secondary" className="mt-1 max-w-md">
-                                Mount the child ViewSwitcher to activate its top-floating capsule and test horizontal
+                                Mount the child ScreenSwitcher to activate its top-floating capsule and test horizontal
                                 swipe mutual exclusion against the root shell.
                             </Text>
                         </div>
@@ -165,7 +165,7 @@ function NestedViewSwitcherDemo() {
                             shape="pill"
                             onClick={() => {
                                 set_nested_switcher_mounted(true)
-                                showcase_controller.log("NestedViewSwitcher", "mount")
+                                showcase_controller.log("NestedScreenSwitcher", "mount")
                             }}
                         >
                             Mount Child Switcher
@@ -177,13 +177,13 @@ function NestedViewSwitcherDemo() {
             <StageControls>
                 <StageControlRow
                     label="Mount Nested Switcher"
-                    description="Activates top-floating capsule toolbar for this embedded ViewSwitcher"
+                    description="Activates top-floating capsule toolbar for this embedded ScreenSwitcher"
                 >
                     <Switch
                         checked={nested_switcher_mounted}
                         on_change={(next) => {
                             set_nested_switcher_mounted(next)
-                            showcase_controller.log("NestedViewSwitcher", next ? "mount" : "unmount")
+                            showcase_controller.log("NestedScreenSwitcher", next ? "mount" : "unmount")
                         }}
                     />
                 </StageControlRow>
@@ -399,4 +399,4 @@ function ScrollSentryDemo() {
     )
 }
 
-export { HorizontalScrollerDemo, LazyContainerDemo, NestedViewSwitcherDemo, ScrollSentryDemo, VirtualGridDemo }
+export { HorizontalScrollerDemo, LazyContainerDemo, NestedScreenSwitcherDemo, ScrollSentryDemo, VirtualGridDemo }

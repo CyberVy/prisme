@@ -71,7 +71,7 @@ const SHOWCASE_SECTIONS: {
         id: "views",
         number: "04",
         title: "Views & Containers",
-        summary: "ViewSwitcher, VirtualGrid, LazyContainer, cards, list rows, and typography.",
+        summary: "ScreenSwitcher, VirtualGrid, LazyContainer, cards, list rows, and typography.",
         tag: "LAYOUT",
         Icon: LayoutGrid
     }

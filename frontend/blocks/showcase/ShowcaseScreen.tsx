@@ -1,7 +1,7 @@
 "use client"
 
 import { House, Layers, LayoutGrid, SlidersHorizontal } from "lucide-react"
-import { ViewSwitcher } from "@/components"
+import { ScreenSwitcher } from "@/components"
 import { useController, useMediaQuery } from "@/components/hooks"
 import { INITIAL_SHOWCASE_STATE, showcase_controller } from "@/core/controllers"
 import { CatalogWorkspace } from "./CatalogWorkspace"
@@ -9,10 +9,10 @@ import { EventLogSheet } from "./EventLogSheet"
 import { MobileStageSheet } from "./MobileStageSheet"
 import { OverviewShowcase } from "./OverviewShowcase"
 
-import type { View } from "@/components"
+import type { ScreenSwitcherItem } from "@/components"
 import type { ShowcaseTabId } from "@/core/controllers"
 
-const SHOWCASE_VIEWS: View<ShowcaseTabId>[] = [
+const SHOWCASE_SCREENS: ScreenSwitcherItem<ShowcaseTabId>[] = [
     {
         id: "overview",
         label: "Overview",
@@ -69,15 +69,15 @@ function ShowcaseScreen({ is_launch_animation_active = false }: ShowcaseScreenPr
 
     return (
         <>
-            <ViewSwitcher
+            <ScreenSwitcher
                 id="root-showcase"
-                views={SHOWCASE_VIEWS}
-                active_view_id={active_tab}
+                screens={SHOWCASE_SCREENS}
+                active_screen_id={active_tab}
                 keep_alive_default={true}
                 remember_scroll={true}
                 toolbar_layout={toolbar_layout}
                 toolbar_hidden={is_launch_animation_active || is_mobile_stage_open}
-                on_view_change={(view_id) => showcase_controller.set_active_tab(view_id)}
+                on_screen_change={(screen_id) => showcase_controller.set_active_tab(screen_id)}
             />
             <MobileStageSheet />
             <EventLogSheet />

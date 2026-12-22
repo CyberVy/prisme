@@ -62,7 +62,7 @@ import {
 import {
     HorizontalScrollerDemo,
     LazyContainerDemo,
-    NestedViewSwitcherDemo,
+    NestedScreenSwitcherDemo,
     ScrollSentryDemo,
     VirtualGridDemo
 } from "./demos/containers_demos"
@@ -774,12 +774,12 @@ export const SHOWCASE_DEMOS: readonly ShowcaseDemoEntry[] = [
         id: "nested-view-switcher",
         tab: "views",
         group: "Layout & Virtualization",
-        title: "ViewSwitcher (Nested)",
-        summary: "Embedded top-floating ViewSwitcher verifying swipe mutual exclusion and dual toolbars.",
+        title: "ScreenSwitcher (Nested)",
+        summary: "Embedded top-floating ScreenSwitcher verifying swipe mutual exclusion and dual toolbars.",
         tag: "NESTED",
         layout: "canvas",
         icon: AlignLeft,
-        render: () => <NestedViewSwitcherDemo />
+        render: () => <NestedScreenSwitcherDemo />
     },
     {
         id: "virtual-grid",

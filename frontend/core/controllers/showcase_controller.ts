@@ -155,7 +155,7 @@ class ShowcaseController extends BaseController<ShowcaseState, "change"> {
         if (this._state.is_open) {
             sync_route_to_url(true, active_tab, "replace")
         }
-        this.log("ViewSwitcher", "view_change", active_tab)
+        this.log("ScreenSwitcher", "screen_change", active_tab)
     }
 
     public log(source: string, action: string, detail?: string): void {
@@ -184,7 +184,7 @@ class ShowcaseController extends BaseController<ShowcaseState, "change"> {
     public set_toolbar_layout(toolbar_layout: ShowcaseToolbarLayout): void {
         if (this._state.toolbar_layout === toolbar_layout) return
         this.update_state({ toolbar_layout })
-        this.log("ViewSwitcher", "toolbar_layout", toolbar_layout)
+        this.log("ScreenSwitcher", "toolbar_layout", toolbar_layout)
     }
 
     public replay_launch_animation(): void {
