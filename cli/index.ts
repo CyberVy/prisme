@@ -289,8 +289,8 @@ function configure_client_metadata(dest_path: string, metadata: ClientMetadata) 
         fs.writeFileSync(native_index_html_path, native_html, "utf-8")
     }
 
-    // frontend/app/App.tsx
-    const app_tsx_path = path.join(dest_path, "frontend/app/App.tsx")
+    // frontend/blocks/App.tsx
+    const app_tsx_path = path.join(dest_path, "frontend/blocks/App.tsx")
     if (fs.existsSync(app_tsx_path)) {
         let app_content = fs.readFileSync(app_tsx_path, "utf-8")
         app_content = app_content.replace(/Hello from Prisme!/g, `Hello from ${title}!`)

@@ -1,12 +1,13 @@
+import "./globals.css"
 import { lazy, Suspense, useState } from "react"
-import { LandingPage } from "@/blocks/LandingPage"
-import { LaunchAnimation } from "@/blocks/LaunchAnimation"
 import { useController } from "@/components/hooks"
 import { INITIAL_SHOWCASE_STATE, showcase_controller } from "@/core/controllers"
+import { LandingPage } from "./LandingPage"
+import { LaunchAnimation } from "./LaunchAnimation"
 
-const ShowcaseWorkbench = lazy(() => import("@/blocks/showcase/ShowcaseWorkbench"))
+const ShowcaseWorkbench = lazy(() => import("./showcase/ShowcaseWorkbench"))
 
-function App() {
+export function App() {
     const is_showcase_open = useController(showcase_controller, {
         events: "change",
         selector: (state) => state.is_open,
@@ -48,5 +49,3 @@ function App() {
         </>
     )
 }
-
-export default App
