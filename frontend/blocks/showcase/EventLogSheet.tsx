@@ -3,19 +3,17 @@
 import { Terminal, Trash2, X } from "lucide-react"
 import { Badge, Button, EmptyState, FullscreenSheet, Text } from "@/components"
 import { useController } from "@/components/hooks"
-import { INITIAL_SHOWCASE_STATE, showcase_controller } from "@/core/controllers"
+import { showcase_controller } from "@/core/controllers"
 
 /** Fullscreen sheet displaying live component callbacks, native bridge calls, and user interactions. */
 function EventLogSheet() {
     const is_log_open = useController(showcase_controller, {
         events: "change",
-        selector: (state) => state.is_log_open,
-        server_snapshot: INITIAL_SHOWCASE_STATE.is_log_open
+        selector: (state) => state.is_log_open
     })
     const events = useController(showcase_controller, {
         events: "change",
-        selector: (state) => state.events,
-        server_snapshot: INITIAL_SHOWCASE_STATE.events
+        selector: (state) => state.events
     })
 
     return (

@@ -3,7 +3,7 @@
 import { House, Layers, LayoutGrid, SlidersHorizontal } from "lucide-react"
 import { ScreenSwitcher } from "@/components"
 import { useController, useMediaQuery } from "@/components/hooks"
-import { INITIAL_SHOWCASE_STATE, showcase_controller } from "@/core/controllers"
+import { showcase_controller } from "@/core/controllers"
 import { CatalogWorkspace } from "./CatalogWorkspace"
 import { EventLogSheet } from "./EventLogSheet"
 import { MobileStageSheet } from "./MobileStageSheet"
@@ -48,21 +48,18 @@ export type ShowcaseScreenProps = {
 }
 
 function ShowcaseScreen({ is_launch_animation_active = false }: ShowcaseScreenProps) {
-    const is_desktop = useMediaQuery("(min-width: 1024px)", false)
+    const is_desktop = useMediaQuery("(min-width: 1024px)")
     const active_tab = useController(showcase_controller, {
         events: "change",
-        selector: (state) => state.active_tab,
-        server_snapshot: INITIAL_SHOWCASE_STATE.active_tab
+        selector: (state) => state.active_tab
     })
     const toolbar_layout = useController(showcase_controller, {
         events: "change",
-        selector: (state) => state.toolbar_layout,
-        server_snapshot: INITIAL_SHOWCASE_STATE.toolbar_layout
+        selector: (state) => state.toolbar_layout
     })
     const mobile_stage_demo_id = useController(showcase_controller, {
         events: "change",
-        selector: (state) => state.mobile_stage_demo_id,
-        server_snapshot: INITIAL_SHOWCASE_STATE.mobile_stage_demo_id
+        selector: (state) => state.mobile_stage_demo_id
     })
 
     const is_mobile_stage_open = mobile_stage_demo_id !== null && !is_desktop

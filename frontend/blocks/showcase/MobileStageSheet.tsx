@@ -3,7 +3,7 @@
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react"
 import { Badge, Button, FullscreenSheet, Text } from "@/components"
 import { useController, useMediaQuery } from "@/components/hooks"
-import { INITIAL_SHOWCASE_STATE, showcase_controller } from "@/core/controllers"
+import { showcase_controller } from "@/core/controllers"
 import { find_demo_by_id, get_tab_demos } from "./catalog_registry"
 import { ShowcaseEventButton } from "./ShowcaseLayout"
 
@@ -13,11 +13,10 @@ import { ShowcaseEventButton } from "./ShowcaseLayout"
  * EventLogSheet z=80, ContextMenu z=100) layer naturally above it.
  */
 function MobileStageSheet() {
-    const is_desktop = useMediaQuery("(min-width: 1024px)", false)
+    const is_desktop = useMediaQuery("(min-width: 1024px)")
     const mobile_stage_demo_id = useController(showcase_controller, {
         events: "change",
-        selector: (state) => state.mobile_stage_demo_id,
-        server_snapshot: INITIAL_SHOWCASE_STATE.mobile_stage_demo_id
+        selector: (state) => state.mobile_stage_demo_id
     })
 
     const active_demo = find_demo_by_id(mobile_stage_demo_id)

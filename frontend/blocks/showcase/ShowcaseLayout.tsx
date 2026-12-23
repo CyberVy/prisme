@@ -4,7 +4,7 @@ import { ArrowLeft, Terminal } from "lucide-react"
 import { Badge, Button, Text } from "@/components"
 import { useController } from "@/components/hooks"
 import { join_classes } from "@/components/utils"
-import { INITIAL_SHOWCASE_STATE, showcase_controller } from "@/core/controllers"
+import { showcase_controller } from "@/core/controllers"
 
 import type { CSSProperties, ReactNode } from "react"
 
@@ -42,8 +42,7 @@ export type ShowcaseEventButtonProps = {
 function ShowcaseEventButton({ compact = false }: ShowcaseEventButtonProps) {
     const events = useController(showcase_controller, {
         events: "change",
-        selector: (state) => state.events,
-        server_snapshot: INITIAL_SHOWCASE_STATE.events
+        selector: (state) => state.events
     })
 
     const latest_event = events[0]
@@ -81,8 +80,7 @@ export type ShowcasePageProps = {
 function ShowcasePage({ eyebrow, title, description, children }: ShowcasePageProps) {
     const toolbar_layout = useController(showcase_controller, {
         events: "change",
-        selector: (state) => state.toolbar_layout,
-        server_snapshot: INITIAL_SHOWCASE_STATE.toolbar_layout
+        selector: (state) => state.toolbar_layout
     })
 
     const is_top_toolbar = toolbar_layout === "top-floating"
@@ -177,8 +175,7 @@ function StageCanvas({
 }: StageCanvasProps) {
     const viewport_mode = useController(showcase_controller, {
         events: "change",
-        selector: (state) => state.stage_viewport_mode,
-        server_snapshot: INITIAL_SHOWCASE_STATE.stage_viewport_mode
+        selector: (state) => state.stage_viewport_mode
     })
 
     const is_mobile_frame = allow_mobile_frame && viewport_mode === "mobile"

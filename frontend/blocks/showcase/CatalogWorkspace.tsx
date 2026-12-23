@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Monitor, Search, Smartphone, X } from "lucid
 import { Badge, Button, EmptyState, ListRow, SectionHeader, Text, TextField } from "@/components"
 import { useController, useMediaQuery } from "@/components/hooks"
 import { join_classes } from "@/components/utils"
-import { INITIAL_SHOWCASE_STATE, showcase_controller } from "@/core/controllers"
+import { showcase_controller } from "@/core/controllers"
 import { CATALOG_TAB_META, get_tab_demos, group_demos } from "./catalog_registry"
 import { ShowcaseEventButton, ShowcaseExitButton } from "./ShowcaseLayout"
 
@@ -22,23 +22,20 @@ export type CatalogWorkspaceProps = {
  * - Mobile/Tablet (<1024px): Clean grouped catalog list that launches each component in MobileStageSheet.
  */
 function CatalogWorkspace({ tab }: CatalogWorkspaceProps) {
-    const is_desktop = useMediaQuery("(min-width: 1024px)", false)
+    const is_desktop = useMediaQuery("(min-width: 1024px)")
     const [search_query, set_search_query] = useState("")
 
     const toolbar_layout = useController(showcase_controller, {
         events: "change",
-        selector: (state) => state.toolbar_layout,
-        server_snapshot: INITIAL_SHOWCASE_STATE.toolbar_layout
+        selector: (state) => state.toolbar_layout
     })
     const selected_demo_id = useController(showcase_controller, {
         events: "change",
-        selector: (state) => state.selected_demo_by_tab[tab],
-        server_snapshot: INITIAL_SHOWCASE_STATE.selected_demo_by_tab[tab]
+        selector: (state) => state.selected_demo_by_tab[tab]
     })
     const stage_viewport_mode = useController(showcase_controller, {
         events: "change",
-        selector: (state) => state.stage_viewport_mode,
-        server_snapshot: INITIAL_SHOWCASE_STATE.stage_viewport_mode
+        selector: (state) => state.stage_viewport_mode
     })
 
     const meta = CATALOG_TAB_META[tab]

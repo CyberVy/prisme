@@ -29,7 +29,7 @@ import {
     screen_switcher_controller
 } from "@/components"
 import { useController } from "@/components/hooks"
-import { INITIAL_SHOWCASE_STATE, showcase_controller } from "@/core/controllers"
+import { showcase_controller } from "@/core/controllers"
 import {
     has_ios_capability,
     ios_uikit,
@@ -211,8 +211,7 @@ function OverviewShowcase() {
 
     const toolbar_layout = useController(showcase_controller, {
         events: "change",
-        selector: (state) => state.toolbar_layout,
-        server_snapshot: INITIAL_SHOWCASE_STATE.toolbar_layout
+        selector: (state) => state.toolbar_layout
     })
     const is_overview_interactive = useController(showcase_controller, {
         events: "change",
@@ -220,18 +219,15 @@ function OverviewShowcase() {
             state.is_open &&
             state.active_tab === "overview" &&
             !state.is_log_open &&
-            state.mobile_stage_demo_id === null,
-        server_snapshot: false
+            state.mobile_stage_demo_id === null
     })
     const is_toolbar_hidden = useController(screen_switcher_controller, {
         events: "change",
-        selector: (state) => state.is_toolbar_hidden,
-        server_snapshot: false
+        selector: (state) => state.is_toolbar_hidden
     })
     const is_root_transitioning = useController(screen_switcher_controller, {
         events: "change",
-        selector: (state) => state.instances["root-showcase"]?.is_transitioning ?? false,
-        server_snapshot: false
+        selector: (state) => state.instances["root-showcase"]?.is_transitioning ?? false
     })
     const can_mount_native_surfaces = is_overview_interactive && !is_root_transitioning
 
