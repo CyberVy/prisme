@@ -115,7 +115,7 @@ function MobileStageSheet() {
                     ) : (
                         <div
                             key={active_demo.id}
-                            className="min-h-0 flex-1 overflow-y-auto px-4 pb-[calc(2rem+var(--ui-safe-bottom))] pt-5 sm:px-6"
+                            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(2rem+var(--ui-safe-bottom))] pt-5 sm:px-6"
                         >
                             <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
