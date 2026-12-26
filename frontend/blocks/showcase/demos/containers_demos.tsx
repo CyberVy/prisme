@@ -5,6 +5,7 @@ import { ArrowDown, Box, Layers, RefreshCw } from "lucide-react"
 import {
     Badge,
     Button,
+    button_effects,
     Card,
     HorizontalScroller,
     Image,
@@ -222,6 +223,7 @@ function VirtualGridDemo() {
                             variant="outline"
                             size="xs"
                             shape="pill"
+                            motion="glass"
                             onClick={() => {
                                 virtual_grid_ref.current?.scroll_to_index(index, {
                                     align: "start",
@@ -345,6 +347,8 @@ function ScrollSentryDemo() {
                     variant="outline"
                     size="xs"
                     shape="pill"
+                    motion="glass"
+                    click_effect={button_effects.spin(360)}
                     onClick={() => {
                         set_sentry_count(12)
                         set_sentry_triggers(0)

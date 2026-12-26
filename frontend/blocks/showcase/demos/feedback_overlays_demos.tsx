@@ -245,6 +245,7 @@ function PanelDemo() {
                         variant="secondary"
                         size="icon"
                         shape="pill"
+                        motion="glass"
                         aria-label="Close underlying sheet"
                         onClick={() => set_sheet_open(false)}
                     >

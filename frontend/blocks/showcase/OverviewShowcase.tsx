@@ -19,6 +19,7 @@ import {
     AnimatedGlowText,
     Badge,
     Button,
+    button_effects,
     ChoicePills,
     ListRow,
     NativeSurface,
@@ -374,7 +375,15 @@ function OverviewShowcase() {
                     </Badge>
                 }
                 actions={
-                    <Button variant="outline" size="xs" shape="pill" onClick={refresh_runtime} className="gap-1.5">
+                    <Button
+                        variant="outline"
+                        size="xs"
+                        shape="pill"
+                        motion="glass"
+                        click_effect={button_effects.spin(360)}
+                        onClick={refresh_runtime}
+                        className="gap-1.5"
+                    >
                         <RefreshCw size={12} />
                         <span>Refresh</span>
                     </Button>
@@ -795,6 +804,7 @@ function OverviewShowcase() {
                                     variant="secondary"
                                     size="sm"
                                     shape="pill"
+                                    motion="glass"
                                     onClick={() => {
                                         screen_switcher_controller.switch_screen(id, ROOT_SWITCHER_ID)
                                         showcase_controller.log("ScreenSwitcher", "switch_screen", id)
@@ -809,6 +819,8 @@ function OverviewShowcase() {
                                 variant="outline"
                                 size="sm"
                                 shape="pill"
+                                motion="glass"
+                                click_effect={button_effects.bounce(1, 1.15)}
                                 onClick={() => showcase_controller.replay_launch_animation()}
                                 className="gap-1.5"
                             >

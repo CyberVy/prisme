@@ -10,6 +10,7 @@ import {
     Filter,
     Flame,
     Layers,
+    RefreshCw,
     Search,
     SlidersHorizontal,
     Sparkles,
@@ -17,15 +18,38 @@ import {
     Vibrate,
     X
 } from "lucide-react"
-import { Badge, Button, ChoicePills, HapticContainer, Menu, Select, Switch, Text, TextField } from "@/components"
+import {
+    Badge,
+    Button,
+    ChoicePills,
+    HapticContainer,
+    Menu,
+    Select,
+    Switch,
+    Text,
+    TextField,
+    button_effects
+} from "@/components"
 import { showcase_controller } from "@/core/controllers"
 import { StageCanvas, StageControlRow, StageControls, StageSection } from "../ShowcaseLayout"
 
-import type { ButtonShape, ButtonSize, ButtonVariant, ChoicePillItem, MenuSection, SelectOption } from "@/components"
+import type {
+    ButtonEffect,
+    ButtonMotion,
+    ButtonShape,
+    ButtonSize,
+    ButtonVariant,
+    ChoicePillItem,
+    MenuSection,
+    SelectOption
+} from "@/components"
 
 const BUTTON_VARIANTS: ButtonVariant[] = ["primary", "secondary", "outline", "ghost", "destructive"]
 const BUTTON_SIZES: ButtonSize[] = ["xs", "sm", "md", "icon"]
 const BUTTON_SHAPES: ButtonShape[] = ["rounded", "pill"]
+const BUTTON_MOTIONS: ButtonMotion[] = ["press", "rubber", "glass", "none"]
+type ButtonEffectPreset = "none" | "spin" | "bounce" | "nudge" | "shake"
+const BUTTON_EFFECT_PRESETS: ButtonEffectPreset[] = ["none", "spin", "bounce", "nudge", "shake"]
 
 const BUTTON_VARIANT_PILLS: ChoicePillItem[] = BUTTON_VARIANTS.map((variant) => ({
     value: variant,
@@ -42,11 +66,38 @@ const BUTTON_SHAPE_PILLS: ChoicePillItem[] = BUTTON_SHAPES.map((shape) => ({
     label: <span className="px-2.5 py-1 text-xs capitalize">{shape}</span>
 }))
 
-/** Interactive Button playground with live variant/size/shape controls and full matrix below. */
+const BUTTON_MOTION_PILLS: ChoicePillItem[] = BUTTON_MOTIONS.map((motion) => ({
+    value: motion,
+    label: <span className="px-2.5 py-1 text-xs capitalize">{motion}</span>
+}))
+
+const BUTTON_EFFECT_PILLS: ChoicePillItem[] = BUTTON_EFFECT_PRESETS.map((effect) => ({
+    value: effect,
+    label: <span className="px-2.5 py-1 text-xs capitalize">{effect}</span>
+}))
+
+function resolve_button_effect(preset: ButtonEffectPreset): ButtonEffect | undefined {
+    switch (preset) {
+        case "spin":
+            return button_effects.spin(360)
+        case "bounce":
+            return button_effects.bounce(1, 1.16)
+        case "nudge":
+            return button_effects.nudge(4, 0)
+        case "shake":
+            return button_effects.shake(5)
+        case "none":
+            return undefined
+    }
+}
+
+/** Interactive Button playground with live variant/size/shape/motion/effect controls and full matrix below. */
 function ButtonDemo() {
     const [variant, set_variant] = useState<ButtonVariant>("primary")
     const [size, set_size] = useState<ButtonSize>("md")
     const [shape, set_shape] = useState<ButtonShape>("rounded")
+    const [motion, set_motion] = useState<ButtonMotion>("press")
+    const [effect_preset, set_effect_preset] = useState<ButtonEffectPreset>("none")
     const [disabled, set_disabled] = useState(false)
     const [with_icon, set_with_icon] = useState(true)
 
@@ -57,11 +108,17 @@ function ButtonDemo() {
                     variant={variant}
                     size={size}
                     shape={shape}
+                    motion={motion}
+                    click_effect={resolve_button_effect(effect_preset)}
                     disabled={disabled}
                     aria-label={size === "icon" ? "Sparkles action" : undefined}
                     className={size === "icon" ? undefined : "gap-2"}
                     onClick={() =>
-                        showcase_controller.log("Button", "click", `variant=${variant} size=${size} shape=${shape}`)
+                        showcase_controller.log(
+                            "Button",
+                            "click",
+                            `variant=${variant} size=${size} shape=${shape} motion=${motion} effect=${effect_preset}`
+                        )
                     }
                 >
                     {(with_icon || size === "icon") && <Sparkles size={size === "xs" ? 12 : 15} />}
@@ -72,7 +129,7 @@ function ButtonDemo() {
             <StageControls
                 badge={
                     <Badge tone="subtle" shape="pill" mono>
-                        {variant} / {size} / {shape}
+                        {variant} / {size} / {shape} / {motion}
                     </Badge>
                 }
             >
@@ -103,6 +160,24 @@ function ButtonDemo() {
                         }}
                     />
                 </StageControlRow>
+                <StageControlRow label="Motion" description="Spring physics profile for press, hover, and drag">
+                    <ChoicePills
+                        options={BUTTON_MOTION_PILLS}
+                        value={motion}
+                        on_change={(next) => {
+                            if (next) set_motion(next as ButtonMotion)
+                        }}
+                    />
+                </StageControlRow>
+                <StageControlRow label="Click Effect" description="Discrete content impulse triggered on click">
+                    <ChoicePills
+                        options={BUTTON_EFFECT_PILLS}
+                        value={effect_preset}
+                        on_change={(next) => {
+                            if (next) set_effect_preset(next as ButtonEffectPreset)
+                        }}
+                    />
+                </StageControlRow>
                 <StageControlRow label="Leading Icon" description="Show icon alongside button label">
                     <Switch checked={with_icon} on_change={set_with_icon} />
                 </StageControlRow>
@@ -110,6 +185,99 @@ function ButtonDemo() {
                     <Switch checked={disabled} on_change={set_disabled} />
                 </StageControlRow>
             </StageControls>
+
+            <StageSection
+                title="Motion & Click Effects"
+                description="Press, drag, and tap each preset to compare spring profiles and content effects."
+            >
+                <div className="flex flex-col gap-5 rounded-3xl border border-ui-border bg-ui-fill-faint p-5 sm:p-6">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Button
+                            variant="secondary"
+                            size="md"
+                            shape="pill"
+                            motion="press"
+                            disabled={disabled}
+                            onClick={() => showcase_controller.log("Button", "click", "motion=press")}
+                        >
+                            Press
+                        </Button>
+                        <Button
+                            variant="primary"
+                            size="md"
+                            shape="pill"
+                            motion="rubber"
+                            disabled={disabled}
+                            onClick={() => showcase_controller.log("Button", "click", "motion=rubber")}
+                        >
+                            Rubber
+                        </Button>
+                        <Button
+                            variant="secondary"
+                            size="md"
+                            shape="pill"
+                            motion="glass"
+                            disabled={disabled}
+                            onClick={() => showcase_controller.log("Button", "click", "motion=glass")}
+                        >
+                            Glass
+                        </Button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 border-t border-ui-separator pt-5">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            shape="pill"
+                            motion="glass"
+                            click_effect={button_effects.spin(360)}
+                            disabled={disabled}
+                            onClick={() => showcase_controller.log("Button", "click", "effect=spin")}
+                            className="gap-1.5"
+                        >
+                            <RefreshCw size={13} />
+                            <span>Spin</span>
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            shape="pill"
+                            motion="rubber"
+                            click_effect={button_effects.bounce(1, 1.16)}
+                            disabled={disabled}
+                            onClick={() => showcase_controller.log("Button", "click", "effect=bounce")}
+                            className="gap-1.5"
+                        >
+                            <Sparkles size={13} />
+                            <span>Bounce</span>
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            shape="pill"
+                            motion="rubber"
+                            click_effect={button_effects.nudge(4, 0)}
+                            disabled={disabled}
+                            onClick={() => showcase_controller.log("Button", "click", "effect=nudge")}
+                            className="gap-1.5"
+                        >
+                            <span>Nudge</span>
+                            <ArrowRight size={13} />
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            shape="pill"
+                            motion="rubber"
+                            click_effect={button_effects.shake(5)}
+                            disabled={disabled}
+                            onClick={() => showcase_controller.log("Button", "click", "effect=shake")}
+                        >
+                            Shake
+                        </Button>
+                    </div>
+                </div>
+            </StageSection>
 
             <StageSection
                 title="Variant & Size Matrix"
@@ -463,7 +631,13 @@ function ChoicePillsDemo() {
                     <Button variant="secondary" size="xs" shape="pill" onClick={() => set_selected_pill("all")}>
                         Select Explore
                     </Button>
-                    <Button variant="outline" size="xs" shape="pill" onClick={() => set_selected_pill(null)}>
+                    <Button
+                        variant="outline"
+                        size="xs"
+                        shape="pill"
+                        motion="rubber"
+                        onClick={() => set_selected_pill(null)}
+                    >
                         Clear (null)
                     </Button>
                 </StageControlRow>

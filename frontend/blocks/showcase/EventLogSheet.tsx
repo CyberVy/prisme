@@ -39,6 +39,7 @@ function EventLogSheet() {
                             variant="outline"
                             size="xs"
                             shape="pill"
+                            motion="rubber"
                             disabled={events.length === 0}
                             onClick={() => showcase_controller.clear_logs()}
                             className="gap-1.5"
@@ -50,6 +51,7 @@ function EventLogSheet() {
                             variant="secondary"
                             size="icon"
                             shape="pill"
+                            motion="glass"
                             aria-label="Close event log"
                             onClick={() => showcase_controller.set_log_open(false)}
                         >

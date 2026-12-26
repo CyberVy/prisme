@@ -1,7 +1,7 @@
 "use client"
 
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react"
-import { Badge, Button, FullscreenSheet, Text } from "@/components"
+import { Badge, Button, FullscreenSheet, Text, button_effects } from "@/components"
 import { useController, useMediaQuery } from "@/components/hooks"
 import { showcase_controller } from "@/core/controllers"
 import { find_demo_by_id, get_tab_demos } from "./catalog_registry"
@@ -43,6 +43,8 @@ function MobileStageSheet() {
                             variant="ghost"
                             size="sm"
                             shape="pill"
+                            motion="glass"
+                            click_effect={button_effects.nudge(-4, 0)}
                             onClick={() => showcase_controller.close_mobile_stage()}
                             className="gap-1.5 pl-2 pr-3"
                         >
@@ -65,6 +67,8 @@ function MobileStageSheet() {
                                     variant="ghost"
                                     size="icon"
                                     shape="pill"
+                                    motion="rubber"
+                                    click_effect={button_effects.nudge(-4, 0)}
                                     aria-label="Previous component"
                                     disabled={!prev_demo}
                                     onClick={() => {
@@ -79,6 +83,8 @@ function MobileStageSheet() {
                                     variant="ghost"
                                     size="icon"
                                     shape="pill"
+                                    motion="rubber"
+                                    click_effect={button_effects.nudge(4, 0)}
                                     aria-label="Next component"
                                     disabled={!next_demo}
                                     onClick={() => {

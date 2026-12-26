@@ -17,7 +17,7 @@ import {
     Smartphone,
     Workflow
 } from "lucide-react"
-import { Badge, Button, ListRow, Text, screen_switcher_controller } from "@/components"
+import { Badge, Button, ListRow, Text, button_effects, screen_switcher_controller } from "@/components"
 import { useController } from "@/components/hooks"
 import { join_classes } from "@/components/utils"
 import { ROOT_SWITCHER_ID, showcase_controller } from "@/core/controllers"
@@ -167,7 +167,15 @@ function LandingScreen() {
                         </button>
                     </nav>
 
-                    <Button variant="secondary" size="sm" shape="pill" onClick={open_showcase} className="h-9 px-4">
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        shape="pill"
+                        motion="glass"
+                        click_effect={button_effects.nudge(4, 0)}
+                        onClick={open_showcase}
+                        className="h-9 px-4"
+                    >
                         <span>UI Showcase</span>
                         <ArrowRight size={14} />
                     </Button>
@@ -210,6 +218,8 @@ function LandingScreen() {
                                     variant="primary"
                                     size="md"
                                     shape="pill"
+                                    motion="rubber"
+                                    click_effect={button_effects.nudge(4, 0)}
                                     onClick={() => scroll_to_section("start")}
                                     className="h-12 gap-3 px-6 text-sm"
                                 >
@@ -220,6 +230,8 @@ function LandingScreen() {
                                     variant="outline"
                                     size="md"
                                     shape="pill"
+                                    motion="glass"
+                                    click_effect={button_effects.nudge(4, 0)}
                                     onClick={open_showcase}
                                     className="h-12 gap-2.5 px-6 text-sm"
                                 >
@@ -534,6 +546,8 @@ function LandingScreen() {
                                                     variant="ghost"
                                                     size="icon"
                                                     shape="pill"
+                                                    motion="rubber"
+                                                    click_effect={button_effects.bounce(1, 1.15)}
                                                     onClick={() => void copy_command(id, command)}
                                                     aria-label={`Copy ${command}`}
                                                 >

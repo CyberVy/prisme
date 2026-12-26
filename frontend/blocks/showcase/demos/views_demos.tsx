@@ -6,6 +6,7 @@ import {
     AnimatedGlowText,
     Badge,
     Button,
+    button_effects,
     Card,
     CardSkeleton,
     ChoicePills,
@@ -203,10 +204,17 @@ function SectionHeaderDemo() {
                     <Switch checked={show_action} on_change={set_show_action} />
                 </StageControlRow>
                 <StageControlRow label="Count Badge" description="Increment or reset the displayed section total">
-                    <Button variant="secondary" size="xs" shape="pill" onClick={() => set_count((c) => c + 1)}>
+                    <Button
+                        variant="secondary"
+                        size="xs"
+                        shape="pill"
+                        motion="rubber"
+                        click_effect={button_effects.bounce(1, 1.15)}
+                        onClick={() => set_count((c) => c + 1)}
+                    >
                         +1 ({count})
                     </Button>
-                    <Button variant="outline" size="xs" shape="pill" onClick={() => set_count(0)}>
+                    <Button variant="outline" size="xs" shape="pill" motion="rubber" onClick={() => set_count(0)}>
                         Zero
                     </Button>
                 </StageControlRow>
@@ -279,6 +287,7 @@ function ImageDemo() {
                         variant={show_broken_image ? "primary" : "outline"}
                         size="xs"
                         shape="pill"
+                        motion="glass"
                         onClick={() => {
                             const next = !show_broken_image
                             set_show_broken_image(next)
@@ -522,6 +531,8 @@ function EmptyStateDemo() {
                                 variant="secondary"
                                 size="sm"
                                 shape="pill"
+                                motion="glass"
+                                click_effect={button_effects.bounce(1, 1.15)}
                                 onClick={() => showcase_controller.log("EmptyState", "action")}
                                 className="gap-1.5"
                             >

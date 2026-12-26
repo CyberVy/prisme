@@ -616,6 +616,7 @@ function ModalDemo() {
                         variant="ghost"
                         size="icon"
                         shape="pill"
+                        motion="rubber"
                         aria-label="Close modal"
                         onClick={() => set_modal_open(false)}
                     >
@@ -694,6 +695,7 @@ function FullscreenSheetDemo() {
                             variant="secondary"
                             size="icon"
                             shape="pill"
+                            motion="glass"
                             aria-label="Close fullscreen sheet"
                             onClick={() => set_fullscreen_open(false)}
                         >

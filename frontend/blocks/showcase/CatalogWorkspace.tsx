@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { ChevronLeft, ChevronRight, Monitor, Search, Smartphone, X } from "lucide-react"
-import { Badge, Button, EmptyState, ListRow, SectionHeader, Text, TextField } from "@/components"
+import { Badge, Button, EmptyState, ListRow, SectionHeader, Text, TextField, button_effects } from "@/components"
 import { useController, useMediaQuery } from "@/components/hooks"
 import { join_classes } from "@/components/utils"
 import { showcase_controller } from "@/core/controllers"
@@ -231,6 +231,8 @@ function CatalogWorkspace({ tab }: CatalogWorkspaceProps) {
                                         variant="outline"
                                         size="icon"
                                         shape="pill"
+                                        motion="rubber"
+                                        click_effect={button_effects.nudge(-4, 0)}
                                         aria-label="Previous component"
                                         disabled={!prev_demo}
                                         onClick={() => {
@@ -243,6 +245,8 @@ function CatalogWorkspace({ tab }: CatalogWorkspaceProps) {
                                         variant="outline"
                                         size="icon"
                                         shape="pill"
+                                        motion="rubber"
+                                        click_effect={button_effects.nudge(4, 0)}
                                         aria-label="Next component"
                                         disabled={!next_demo}
                                         onClick={() => {
@@ -322,7 +326,13 @@ function CatalogWorkspace({ tab }: CatalogWorkspaceProps) {
                         title="No components found"
                         description="Try a different keyword or clear the search filter."
                         action={
-                            <Button variant="secondary" size="sm" shape="pill" onClick={() => set_search_query("")}>
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                shape="pill"
+                                motion="rubber"
+                                onClick={() => set_search_query("")}
+                            >
                                 Clear Search
                             </Button>
                         }

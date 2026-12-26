@@ -31,6 +31,7 @@ function ShowcaseEventButton({ compact = false }: ShowcaseEventButtonProps) {
             variant="secondary"
             size="sm"
             shape="pill"
+            motion="glass"
             onClick={() => showcase_controller.set_log_open(true)}
             className={compact ? "gap-2 px-2.5" : "gap-2 pr-2"}
             aria-label={`Open event log (${events.length})`}
