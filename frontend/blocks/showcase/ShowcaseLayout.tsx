@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, Terminal } from "lucide-react"
+import { Terminal } from "lucide-react"
 import { Badge, Button, Text } from "@/components"
 import { useController } from "@/components/hooks"
 import { join_classes } from "@/components/utils"
@@ -11,27 +11,6 @@ import type { CSSProperties, ReactNode } from "react"
 const STAGE_DOT_GRID_STYLE: CSSProperties = {
     backgroundImage: "radial-gradient(circle, var(--ui-border) 1px, transparent 1px)",
     backgroundSize: "20px 20px"
-}
-
-export type ShowcaseExitButtonProps = {
-    compact?: boolean
-}
-
-/** Compact trigger to return from the component workbench to the Prisme home page. */
-function ShowcaseExitButton({ compact = false }: ShowcaseExitButtonProps) {
-    return (
-        <Button
-            variant="ghost"
-            size="sm"
-            shape="pill"
-            onClick={() => showcase_controller.close()}
-            className={compact ? "px-2.5" : "px-3"}
-            aria-label="Back to Prisme home"
-        >
-            <ArrowLeft size={14} />
-            {!compact && <span>Home</span>}
-        </Button>
-    )
 }
 
 export type ShowcaseEventButtonProps = {
@@ -93,12 +72,8 @@ function ShowcasePage({ eyebrow, title, description, children }: ShowcasePagePro
             )}
         >
             <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 sm:px-6 lg:px-8">
-                <header className="flex flex-col gap-4 border-b border-ui-separator pb-6 pt-1">
-                    <div className="flex items-center justify-between gap-3">
-                        <ShowcaseExitButton />
-                        <ShowcaseEventButton />
-                    </div>
-                    <div className="min-w-0">
+                <header className="flex flex-wrap items-start justify-between gap-4 border-b border-ui-separator pb-6 pt-1">
+                    <div className="min-w-0 flex-1">
                         <Text as="div" variant="overline" tone="tertiary" mono>
                             {eyebrow}
                         </Text>
@@ -108,6 +83,9 @@ function ShowcasePage({ eyebrow, title, description, children }: ShowcasePagePro
                         <Text as="p" variant="caption" tone="secondary" className="mt-1.5 max-w-2xl">
                             {description}
                         </Text>
+                    </div>
+                    <div className="shrink-0">
+                        <ShowcaseEventButton />
                     </div>
                 </header>
 
@@ -285,13 +263,4 @@ function StageSection({ title, description, actions, children }: StageSectionPro
     )
 }
 
-export {
-    ShowcaseCard,
-    ShowcaseEventButton,
-    ShowcaseExitButton,
-    ShowcasePage,
-    StageCanvas,
-    StageControlRow,
-    StageControls,
-    StageSection
-}
+export { ShowcaseCard, ShowcaseEventButton, ShowcasePage, StageCanvas, StageControlRow, StageControls, StageSection }

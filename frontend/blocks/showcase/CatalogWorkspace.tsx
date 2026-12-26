@@ -7,7 +7,7 @@ import { useController, useMediaQuery } from "@/components/hooks"
 import { join_classes } from "@/components/utils"
 import { showcase_controller } from "@/core/controllers"
 import { CATALOG_TAB_META, get_tab_demos, group_demos } from "./catalog_registry"
-import { ShowcaseEventButton, ShowcaseExitButton } from "./ShowcaseLayout"
+import { ShowcaseEventButton } from "./ShowcaseLayout"
 
 import type { ShowcaseCatalogTabId } from "@/core/controllers"
 import type { ShowcaseDemoEntry } from "./catalog_registry"
@@ -70,20 +70,18 @@ function CatalogWorkspace({ tab }: CatalogWorkspaceProps) {
                     )}
                 >
                     <div className="flex flex-col gap-3 px-4 pb-4">
-                        <div className="flex items-center justify-between gap-2">
-                            <ShowcaseExitButton />
-                            <Badge tone="subtle" shape="pill" mono>
+                        <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                                <Text as="div" variant="overline" tone="tertiary" mono>
+                                    {meta.eyebrow}
+                                </Text>
+                                <Text as="h1" variant="headline" className="mt-1">
+                                    {meta.title}
+                                </Text>
+                            </div>
+                            <Badge tone="subtle" shape="pill" mono className="mt-0.5 shrink-0">
                                 {all_demos.length}
                             </Badge>
-                        </div>
-
-                        <div>
-                            <Text as="div" variant="overline" tone="tertiary" mono>
-                                {meta.eyebrow}
-                            </Text>
-                            <Text as="h1" variant="headline" className="mt-1">
-                                {meta.title}
-                            </Text>
                         </div>
 
                         {all_demos.length > 7 && (
@@ -283,12 +281,8 @@ function CatalogWorkspace({ tab }: CatalogWorkspaceProps) {
             )}
         >
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 sm:px-6">
-                <header className="flex flex-col gap-4 border-b border-ui-separator pb-5 pt-1">
-                    <div className="flex items-center justify-between gap-3">
-                        <ShowcaseExitButton />
-                        <ShowcaseEventButton compact={true} />
-                    </div>
-                    <div className="min-w-0">
+                <header className="flex items-start justify-between gap-3 border-b border-ui-separator pb-5 pt-1">
+                    <div className="min-w-0 flex-1">
                         <Text as="div" variant="overline" tone="tertiary" mono>
                             {meta.eyebrow}
                         </Text>
@@ -303,6 +297,9 @@ function CatalogWorkspace({ tab }: CatalogWorkspaceProps) {
                         <Text as="p" variant="caption" tone="secondary" className="mt-1">
                             {meta.description}
                         </Text>
+                    </div>
+                    <div className="shrink-0 pt-0.5">
+                        <ShowcaseEventButton compact={true} />
                     </div>
                 </header>
 

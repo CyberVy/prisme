@@ -7,9 +7,9 @@ import {
     Blocks,
     Check,
     Code2,
+    Compass,
     Copy,
     Globe2,
-    House,
     Layers,
     LayoutGrid,
     Monitor,
@@ -17,10 +17,10 @@ import {
     Smartphone,
     Workflow
 } from "lucide-react"
-import { Badge, Button, ListRow, Text } from "@/components"
-import { showcase_controller } from "@/core/controllers"
-
-import type { ShowcaseTabId } from "@/core/controllers"
+import { Badge, Button, ListRow, Text, screen_switcher_controller } from "@/components"
+import { useController } from "@/components/hooks"
+import { join_classes } from "@/components/utils"
+import { ROOT_SWITCHER_ID, showcase_controller } from "@/core/controllers"
 
 const TARGETS = [
     { n: "01", name: "Web", detail: "A fast, accessible web application.", tech: "Browser runtime", Icon: Globe2 },
@@ -35,21 +35,14 @@ const TARGETS = [
     { n: "04", name: "Mobile", detail: "The same app, wherever users are.", tech: "Native bridge", Icon: Smartphone }
 ] as const
 
-const SHOWCASE_SECTIONS: {
-    id: ShowcaseTabId
-    number: string
-    title: string
-    summary: string
-    tag: string
-    Icon: typeof House
-}[] = [
+const SHOWCASE_SECTIONS = [
     {
         id: "overview",
         number: "01",
         title: "Overview & Diagnostics",
         summary: "Runtime flags, native bridge capabilities, IPC probe, and shell controls.",
         tag: "RUNTIME",
-        Icon: House
+        Icon: Compass
     },
     {
         id: "overlays",
@@ -75,7 +68,7 @@ const SHOWCASE_SECTIONS: {
         tag: "LAYOUT",
         Icon: LayoutGrid
     }
-]
+] as const
 
 const PRINCIPLES = [
     ["01", "One codebase", "Share UI, business logic, and application state across platforms."],
@@ -88,12 +81,25 @@ const QUICK_START_COMMANDS = [
     { id: "dev", step: "02 — START DEVELOPING", command: "npm run dev" }
 ] as const
 
+function scroll_to_top(): void {
+    window.scrollTo({ top: 0, behavior: "smooth" })
+}
+
 function scroll_to_section(section_id: string): void {
     document.getElementById(section_id)?.scrollIntoView({ behavior: "smooth" })
 }
 
+function open_showcase(): void {
+    screen_switcher_controller.switch_screen("overview", ROOT_SWITCHER_ID)
+}
+
 function LandingScreen() {
     const [copied_command_id, set_copied_command_id] = useState<string | null>(null)
+    const toolbar_layout = useController(showcase_controller, {
+        events: "change",
+        selector: (state) => state.toolbar_layout
+    })
+    const is_top_toolbar = toolbar_layout === "top-floating"
 
     const copy_command = async (id: string, command: string) => {
         try {
@@ -105,54 +111,65 @@ function LandingScreen() {
     }
 
     return (
-        <div className="min-h-screen bg-background pt-3 text-foreground selection:bg-foreground selection:text-background">
+        <div
+            className={join_classes(
+                "min-h-screen bg-background text-foreground selection:bg-foreground selection:text-background",
+                is_top_toolbar ? "pt-16 pb-12" : "pt-3 pb-28"
+            )}
+        >
             <header className="border-b border-ui-separator">
                 <div className="mx-auto flex h-17 max-w-7xl items-center justify-between px-6 lg:px-10">
-                    <a href="#top" className="flex items-center gap-3 font-semibold tracking-tight text-ui-label">
-                        <span className="flex size-8 items-center justify-center rounded-xl bg-ui-fill-solid text-ui-label-inverse">
-                            <Code2 size={17} />
-                        </span>
+                    <button
+                        type="button"
+                        onClick={scroll_to_top}
+                        className="flex cursor-pointer items-center gap-3 font-semibold tracking-tight text-ui-label"
+                    >
+                        <img
+                            src="/icons/192x192.png"
+                            alt="Prisme"
+                            width={32}
+                            height={32}
+                            className="size-8 rounded-xl border border-ui-border object-cover"
+                        />
                         <span>
                             prisme<span className="text-ui-label-tertiary">.</span>
                         </span>
-                    </a>
+                    </button>
 
                     <nav aria-label="Primary" className="hidden items-center gap-8 md:flex">
-                        <a
-                            href="#platforms"
-                            className="text-[13px] text-ui-label-secondary transition-colors hover:text-ui-label"
+                        <button
+                            type="button"
+                            onClick={() => scroll_to_section("platforms")}
+                            className="cursor-pointer text-[13px] text-ui-label-secondary transition-colors hover:text-ui-label"
                         >
                             Platforms
-                        </a>
-                        <a
-                            href="#architecture"
-                            className="text-[13px] text-ui-label-secondary transition-colors hover:text-ui-label"
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => scroll_to_section("architecture")}
+                            className="cursor-pointer text-[13px] text-ui-label-secondary transition-colors hover:text-ui-label"
                         >
                             Architecture
-                        </a>
-                        <a
-                            href="#components"
-                            className="text-[13px] text-ui-label-secondary transition-colors hover:text-ui-label"
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => scroll_to_section("components")}
+                            className="cursor-pointer text-[13px] text-ui-label-secondary transition-colors hover:text-ui-label"
                         >
                             UI Kit
-                        </a>
-                        <a
-                            href="#start"
-                            className="text-[13px] text-ui-label-secondary transition-colors hover:text-ui-label"
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => scroll_to_section("start")}
+                            className="cursor-pointer text-[13px] text-ui-label-secondary transition-colors hover:text-ui-label"
                         >
                             Quick start
-                        </a>
+                        </button>
                     </nav>
 
-                    <Button
-                        variant="secondary"
-                        size="sm"
-                        shape="pill"
-                        onClick={() => showcase_controller.open("overview")}
-                        className="h-9 px-4"
-                    >
+                    <Button variant="secondary" size="sm" shape="pill" onClick={open_showcase} className="h-9 px-4">
                         <span>UI Showcase</span>
-                        <ArrowUpRight size={14} />
+                        <ArrowRight size={14} />
                     </Button>
                 </div>
             </header>
@@ -203,11 +220,11 @@ function LandingScreen() {
                                     variant="outline"
                                     size="md"
                                     shape="pill"
-                                    onClick={() => showcase_controller.open("overview")}
+                                    onClick={open_showcase}
                                     className="h-12 gap-2.5 px-6 text-sm"
                                 >
                                     <span>Explore UI Showcase</span>
-                                    <ArrowUpRight size={16} />
+                                    <ArrowRight size={16} />
                                 </Button>
                             </div>
 
@@ -263,14 +280,10 @@ function LandingScreen() {
                                             title={name}
                                             subtitle={tech}
                                             trailing={
-                                                <div className="flex items-center gap-2">
-                                                    <Badge tone="subtle" shape="pill" mono>
-                                                        {n}
-                                                    </Badge>
-                                                    <ArrowUpRight size={14} className="text-ui-label-tertiary" />
-                                                </div>
+                                                <Badge tone="subtle" shape="pill" mono>
+                                                    {n}
+                                                </Badge>
                                             }
-                                            on_click={() => showcase_controller.open("overview")}
                                         />
                                     ))}
                                 </div>
@@ -355,11 +368,7 @@ function LandingScreen() {
                                 </Text>
                             </div>
 
-                            <button
-                                type="button"
-                                onClick={() => showcase_controller.open("overview")}
-                                className="group w-full cursor-pointer rounded-2xl border border-ui-border p-5 text-center transition-colors hover:bg-ui-fill-faint"
-                            >
+                            <div className="rounded-2xl border border-ui-border p-5 text-center">
                                 <Workflow size={19} className="mx-auto text-ui-label" />
                                 <Text as="div" variant="headline" className="mt-3 text-sm">
                                     Application UI
@@ -367,13 +376,7 @@ function LandingScreen() {
                                 <Text as="div" variant="footnote" tone="secondary" className="mt-1">
                                     React · Views · Blocks
                                 </Text>
-                                <div className="mt-3 flex justify-center">
-                                    <Badge tone="subtle" shape="pill" mono className="gap-1">
-                                        <span>OPEN WORKBENCH</span>
-                                        <ArrowUpRight size={11} />
-                                    </Badge>
-                                </div>
-                            </button>
+                            </div>
 
                             <div className="mx-auto h-8 w-px bg-ui-border-strong" />
 
@@ -429,31 +432,17 @@ function LandingScreen() {
                                 Live workbench.
                             </h2>
                         </div>
-                        <div className="flex flex-col items-start gap-4 md:items-end">
-                            <Text as="p" variant="body" tone="secondary" className="max-w-sm leading-6 md:text-right">
-                                Inspect every built-in overlay, control, container, and native bridge capability in an
-                                interactive full-screen playground.
-                            </Text>
-                            <Button
-                                variant="secondary"
-                                size="sm"
-                                shape="pill"
-                                onClick={() => showcase_controller.open("overview")}
-                                className="h-9 px-4"
-                            >
-                                <span>Open full showcase</span>
-                                <ArrowUpRight size={14} />
-                            </Button>
-                        </div>
+                        <Text as="p" variant="body" tone="secondary" className="max-w-sm leading-6 md:text-right">
+                            Inspect every built-in overlay, control, container, and native bridge capability across the
+                            workbench tabs.
+                        </Text>
                     </div>
 
                     <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         {SHOWCASE_SECTIONS.map(({ id, number, title, summary, tag, Icon }) => (
-                            <button
+                            <article
                                 key={id}
-                                type="button"
-                                onClick={() => showcase_controller.open(id)}
-                                className="group flex min-h-55 cursor-pointer flex-col justify-between rounded-3xl border border-ui-border bg-ui-fill-faint p-6 text-left transition-colors hover:bg-ui-fill-subtle"
+                                className="flex min-h-55 flex-col justify-between rounded-3xl border border-ui-border bg-ui-fill-faint p-6"
                             >
                                 <div className="flex items-center justify-between gap-3">
                                     <div className="flex size-10 items-center justify-center rounded-2xl border border-ui-border bg-background text-ui-label">
@@ -468,20 +457,14 @@ function LandingScreen() {
                                     <Text as="div" variant="overline" tone="tertiary" mono>
                                         /{number}
                                     </Text>
-                                    <div className="mt-2 flex items-center justify-between gap-2">
-                                        <Text as="h3" variant="headline">
-                                            {title}
-                                        </Text>
-                                        <ArrowUpRight
-                                            size={15}
-                                            className="shrink-0 text-ui-label-tertiary transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ui-label"
-                                        />
-                                    </div>
+                                    <Text as="h3" variant="headline" className="mt-2">
+                                        {title}
+                                    </Text>
                                     <Text as="p" variant="caption" tone="secondary" className="mt-2 leading-5">
                                         {summary}
                                     </Text>
                                 </div>
-                            </button>
+                            </article>
                         ))}
                     </div>
                 </section>
@@ -583,22 +566,16 @@ function LandingScreen() {
 
             <footer className="border-t border-ui-separator">
                 <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-6 py-7 sm:flex-row sm:items-center lg:px-10">
-                    <a href="#top" className="text-xs font-semibold text-ui-label-secondary hover:text-ui-label">
+                    <button
+                        type="button"
+                        onClick={scroll_to_top}
+                        className="cursor-pointer text-xs font-semibold text-ui-label-secondary hover:text-ui-label"
+                    >
                         prisme.
-                    </a>
-                    <div className="flex items-center gap-4">
-                        <Text variant="footnote" tone="tertiary">
-                            Build once. Reach everywhere.
-                        </Text>
-                        <Button
-                            variant="ghost"
-                            size="xs"
-                            shape="pill"
-                            onClick={() => showcase_controller.open("overview")}
-                        >
-                            UI Showcase
-                        </Button>
-                    </div>
+                    </button>
+                    <Text variant="footnote" tone="tertiary">
+                        Build once. Reach everywhere.
+                    </Text>
                     <Text variant="footnote" tone="tertiary" mono>
                         © {new Date().getFullYear()} PRISME
                     </Text>

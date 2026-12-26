@@ -29,7 +29,7 @@ import {
     screen_switcher_controller
 } from "@/components"
 import { useController } from "@/components/hooks"
-import { showcase_controller } from "@/core/controllers"
+import { ROOT_SWITCHER_ID, showcase_controller } from "@/core/controllers"
 import {
     has_ios_capability,
     ios_uikit,
@@ -216,10 +216,7 @@ function OverviewShowcase() {
     const is_overview_interactive = useController(showcase_controller, {
         events: "change",
         selector: (state) =>
-            state.is_open &&
-            state.active_tab === "overview" &&
-            !state.is_log_open &&
-            state.mobile_stage_demo_id === null
+            state.active_tab === "overview" && !state.is_log_open && state.mobile_stage_demo_id === null
     })
     const is_toolbar_hidden = useController(screen_switcher_controller, {
         events: "change",
@@ -227,7 +224,7 @@ function OverviewShowcase() {
     })
     const is_root_transitioning = useController(screen_switcher_controller, {
         events: "change",
-        selector: (state) => state.instances["root-showcase"]?.is_transitioning ?? false
+        selector: (state) => state.instances[ROOT_SWITCHER_ID]?.is_transitioning ?? false
     })
     const can_mount_native_surfaces = is_overview_interactive && !is_root_transitioning
 
@@ -338,7 +335,7 @@ function OverviewShowcase() {
                                 key={id}
                                 type="button"
                                 onClick={() => {
-                                    screen_switcher_controller.switch_screen(id, "root-showcase")
+                                    screen_switcher_controller.switch_screen(id, ROOT_SWITCHER_ID)
                                     showcase_controller.log("ScreenSwitcher", "switch_screen", id)
                                 }}
                                 className="flex cursor-pointer flex-col justify-between gap-4 rounded-2xl border border-ui-border bg-background p-4 text-left transition-colors hover:bg-ui-fill-subtle"
@@ -799,7 +796,7 @@ function OverviewShowcase() {
                                     size="sm"
                                     shape="pill"
                                     onClick={() => {
-                                        screen_switcher_controller.switch_screen(id, "root-showcase")
+                                        screen_switcher_controller.switch_screen(id, ROOT_SWITCHER_ID)
                                         showcase_controller.log("ScreenSwitcher", "switch_screen", id)
                                     }}
                                     className="gap-1.5"

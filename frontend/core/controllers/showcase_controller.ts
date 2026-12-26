@@ -1,7 +1,9 @@
 import { BaseController } from "@/infra"
 
-export type ShowcaseTabId = "overview" | "overlays" | "controls" | "views"
-export type ShowcaseCatalogTabId = Exclude<ShowcaseTabId, "overview">
+export const ROOT_SWITCHER_ID = "root-app"
+
+export type ShowcaseTabId = "home" | "overview" | "overlays" | "controls" | "views"
+export type ShowcaseCatalogTabId = Exclude<ShowcaseTabId, "home" | "overview">
 export type ShowcaseToolbarLayout = "bottom-floating" | "top-floating"
 export type ShowcaseViewportMode = "full" | "mobile"
 
@@ -13,10 +15,7 @@ export interface ShowcaseEventEntry {
     detail?: string
 }
 
-const VALID_SHOWCASE_TABS = new Set<ShowcaseTabId>(["overview", "overlays", "controls", "views"])
-
 export interface ShowcaseState {
-    is_open: boolean
     active_tab: ShowcaseTabId
     events: ShowcaseEventEntry[]
     is_log_open: boolean
@@ -30,8 +29,7 @@ export interface ShowcaseState {
 const MAX_EVENT_LOG_ENTRIES = 60
 
 export const INITIAL_SHOWCASE_STATE: ShowcaseState = {
-    is_open: false,
-    active_tab: "overview",
+    active_tab: "home",
     events: [],
     is_log_open: false,
     toolbar_layout: "bottom-floating",
@@ -45,46 +43,6 @@ export const INITIAL_SHOWCASE_STATE: ShowcaseState = {
     stage_viewport_mode: "full"
 }
 
-function read_route_from_url(): { is_open: boolean; active_tab: ShowcaseTabId } {
-    if (typeof window === "undefined") {
-        return { is_open: false, active_tab: "overview" }
-    }
-
-    const params = new URLSearchParams(window.location.search)
-    const is_open = params.get("view") === "showcase"
-    const raw_tab = params.get("tab") as ShowcaseTabId | null
-    const active_tab = raw_tab && VALID_SHOWCASE_TABS.has(raw_tab) ? raw_tab : "overview"
-    return { is_open, active_tab }
-}
-
-function sync_route_to_url(is_open: boolean, active_tab: ShowcaseTabId, history_mode: "push" | "replace"): void {
-    if (typeof window === "undefined") return
-
-    const url = new URL(window.location.href)
-    if (is_open) {
-        url.searchParams.set("view", "showcase")
-        if (active_tab === "overview") {
-            url.searchParams.delete("tab")
-        } else {
-            url.searchParams.set("tab", active_tab)
-        }
-        url.hash = ""
-    } else {
-        url.searchParams.delete("view")
-        url.searchParams.delete("tab")
-    }
-
-    const next_url = `${url.pathname}${url.search}${url.hash}`
-    const current_url = `${window.location.pathname}${window.location.search}${window.location.hash}`
-    if (next_url === current_url) return
-
-    if (history_mode === "push") {
-        window.history.pushState(null, "", next_url)
-    } else {
-        window.history.replaceState(null, "", next_url)
-    }
-}
-
 function format_timestamp(date: Date): string {
     const hours = String(date.getHours()).padStart(2, "0")
     const minutes = String(date.getMinutes()).padStart(2, "0")
@@ -94,67 +52,16 @@ function format_timestamp(date: Date): string {
 }
 
 class ShowcaseController extends BaseController<ShowcaseState, "change"> {
-    protected override _state: ShowcaseState = {
-        ...INITIAL_SHOWCASE_STATE,
-        ...read_route_from_url()
-    }
+    protected override _state: ShowcaseState = INITIAL_SHOWCASE_STATE
     private next_event_id = 1
-
-    constructor() {
-        super()
-        if (typeof window !== "undefined") {
-            window.addEventListener("popstate", () => {
-                const { is_open, active_tab } = read_route_from_url()
-                if (this._state.is_open === is_open && this._state.active_tab === active_tab) return
-
-                this.update_state({
-                    is_open,
-                    active_tab,
-                    mobile_stage_demo_id: is_open ? this._state.mobile_stage_demo_id : null,
-                    is_log_open: is_open ? this._state.is_log_open : false
-                })
-            })
-        }
-    }
-
-    public open(tab: ShowcaseTabId = "overview"): void {
-        const was_open = this._state.is_open
-        if (was_open && this._state.active_tab === tab) return
-
-        this.update_state({
-            is_open: true,
-            active_tab: tab,
-            mobile_stage_demo_id: null
-        })
-        sync_route_to_url(true, tab, was_open ? "replace" : "push")
-
-        if (!was_open && typeof window !== "undefined") {
-            window.scrollTo(0, 0)
-        }
-    }
-
-    public close(): void {
-        if (!this._state.is_open) return
-
-        this.update_state({
-            is_open: false,
-            mobile_stage_demo_id: null,
-            is_log_open: false
-        })
-        sync_route_to_url(false, "overview", "push")
-
-        if (typeof window !== "undefined") {
-            window.scrollTo(0, 0)
-        }
-    }
 
     public set_active_tab(active_tab: ShowcaseTabId): void {
         if (this._state.active_tab === active_tab) return
 
-        this.update_state({ active_tab })
-        if (this._state.is_open) {
-            sync_route_to_url(true, active_tab, "replace")
-        }
+        this.update_state({
+            active_tab,
+            mobile_stage_demo_id: null
+        })
         this.log("ScreenSwitcher", "screen_change", active_tab)
     }
 
