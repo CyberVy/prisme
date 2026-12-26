@@ -17,19 +17,32 @@ if (!fs.existsSync(path.join(source_root, "package.json"))) {
 const IGNORED_EXACT_OR_DIR = [
     "node_modules",
     "dist",
+    "build",
+    "coverage",
     ".debug",
+    ".agent",
+    ".compile",
+    "certificates",
+    "buildServer.json",
     "target",
     "src-tauri/target",
     "src-tauri/gen/schemas",
     "src-tauri/gen/apple/build",
     "src-tauri/gen/apple/Externals",
+    "src-tauri/gen/apple/app.xcodeproj/project.xcworkspace/xcshareddata/swiftpm",
     ".git",
     ".idea",
     "tsconfig.tsbuildinfo",
     "frontend/tsconfig.tsbuildinfo",
     "draft",
     "cli/index.ts",
-    "cli/dist"
+    "cli/dist",
+    "LICENSE",
+    "README.md",
+    "frontend/blocks/landing",
+    "frontend/blocks/showcase",
+    "frontend/blocks/LaunchAnimation.tsx",
+    "frontend/core/controllers/showcase_controller.ts"
 ]
 
 const IGNORED_DIR_NAMES = new Set(["xcuserdata", ".idea"])
@@ -111,7 +124,13 @@ const ATTACH_OPTIONAL_FILES = ["Cargo.toml", "AGENTS.md"]
 
 const ATTACH_GITIGNORE_ENTRIES = ["/dist/", "/target/", "/.debug", "*.tsbuildinfo"]
 
-const IGNORED_RELATIVE_PATTERNS = [/^\.github\/workflows\/prisme-[^/]+\.ya?ml$/]
+const IGNORED_RELATIVE_PATTERNS = [
+    /^\.github\/workflows\/prisme-[^/]+\.ya?ml$/,
+    /^\.env(?:\..+)?$/,
+    /\.pem$/,
+    /(?:^|\/)(?:npm|yarn|pnpm)-debug\.log.*$/,
+    /(?:^|\/)yarn-error\.log.*$/
+]
 
 function create_copy_filter(base_root: string, ignored_exact_or_dir: string[]) {
     return (src: string) => {
@@ -210,6 +229,70 @@ function run_dependency_install(dest_path: string, pkg_manager: string) {
     }
 }
 
+function escape_html(value: string): string {
+    return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
+}
+
+function write_starter_frontend(dest_path: string, metadata: ClientMetadata) {
+    const app_tsx_path = path.join(dest_path, "frontend/blocks/App.tsx")
+    if (fs.existsSync(path.dirname(app_tsx_path))) {
+        const app_tsx = [
+            'import "./globals.css"',
+            'import { Text } from "@/components"',
+            "",
+            `const APP_TITLE = ${JSON.stringify(metadata.title)}`,
+            `const APP_DESCRIPTION = ${JSON.stringify(metadata.description)}`,
+            "",
+            "export function App() {",
+            "    return (",
+            '        <main className="flex min-h-screen flex-col items-center justify-center gap-2 bg-background px-6 text-center">',
+            '            <Text as="h1" variant="title">',
+            "                {APP_TITLE}",
+            "            </Text>",
+            '            <Text as="p" variant="callout" tone="secondary">',
+            "                {APP_DESCRIPTION}",
+            "            </Text>",
+            "        </main>",
+            "    )",
+            "}",
+            ""
+        ].join("\n")
+        fs.writeFileSync(app_tsx_path, app_tsx, "utf-8")
+    }
+
+    const controllers_index_path = path.join(dest_path, "frontend/core/controllers/index.ts")
+    if (fs.existsSync(path.dirname(controllers_index_path))) {
+        fs.writeFileSync(controllers_index_path, "export {}\n", "utf-8")
+    }
+}
+
+function write_starter_readme(dest_path: string, metadata: ClientMetadata, pkg_manager: string) {
+    const readme_path = path.join(dest_path, "README.md")
+    const readme = [
+        `# ${metadata.title}`,
+        "",
+        metadata.description,
+        "",
+        "## Development",
+        "",
+        "```bash",
+        `${pkg_manager} install`,
+        `${pkg_manager} run dev`,
+        `${pkg_manager} run check`,
+        `${pkg_manager} run build`,
+        "```",
+        "",
+        "## Native (Tauri)",
+        "",
+        "```bash",
+        `${pkg_manager} run tauri dev`,
+        `${pkg_manager} run tauri build`,
+        "```",
+        ""
+    ].join("\n")
+    fs.writeFileSync(readme_path, readme, "utf-8")
+}
+
 function configure_client_metadata(dest_path: string, metadata: ClientMetadata) {
     const { title, identifier, description, port } = metadata
 
@@ -266,36 +349,28 @@ function configure_client_metadata(dest_path: string, metadata: ClientMetadata) 
     // frontend/app/index.html
     const index_html_path = path.join(dest_path, "frontend/app/index.html")
     if (fs.existsSync(index_html_path)) {
+        const escaped_title = escape_html(title)
+        const escaped_description = escape_html(description)
         let html_content = fs.readFileSync(index_html_path, "utf-8")
         html_content = html_content
-            .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
+            .replace(/<title>.*?<\/title>/, `<title>${escaped_title}</title>`)
             .replace(
                 /<meta name="description" content=".*?" \/>/,
-                `<meta name="description" content="${description}" />`
+                `<meta name="description" content="${escaped_description}" />`
             )
-            .replace(/<meta property="og:title" content=".*?" \/>/, `<meta property="og:title" content="${title}" />`)
+            .replace(
+                /<meta property="og:title" content=".*?" \/>/,
+                `<meta property="og:title" content="${escaped_title}" />`
+            )
             .replace(
                 /<meta property="og:description" content=".*?" \/>/,
-                `<meta property="og:description" content="${description}" />`
+                `<meta property="og:description" content="${escaped_description}" />`
             )
         fs.writeFileSync(index_html_path, html_content, "utf-8")
     }
 
-    // frontend/app/native_entry/index.html
-    const native_index_html_path = path.join(dest_path, "frontend/app/native_entry/index.html")
-    if (fs.existsSync(native_index_html_path)) {
-        let native_html = fs.readFileSync(native_index_html_path, "utf-8")
-        native_html = native_html.replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
-        fs.writeFileSync(native_index_html_path, native_html, "utf-8")
-    }
-
-    // frontend/blocks/App.tsx
-    const app_tsx_path = path.join(dest_path, "frontend/blocks/App.tsx")
-    if (fs.existsSync(app_tsx_path)) {
-        let app_content = fs.readFileSync(app_tsx_path, "utf-8")
-        app_content = app_content.replace(/Hello from Prisme!/g, `Hello from ${title}!`)
-        fs.writeFileSync(app_tsx_path, app_content, "utf-8")
-    }
+    // Minimal starter frontend files (strip Prisme landing & showcase)
+    write_starter_frontend(dest_path, metadata)
 
     // src-tauri/gen/apple/project.yml
     const project_yml_path = path.join(dest_path, "src-tauri/gen/apple/project.yml")
@@ -313,6 +388,7 @@ function configure_client_metadata(dest_path: string, metadata: ClientMetadata) 
     if (fs.existsSync(pbxproj_path)) {
         let pbx_content = fs.readFileSync(pbxproj_path, "utf-8")
         pbx_content = pbx_content
+            .replace(/^[ \t]*DEVELOPMENT_TEAM = .*;\r?\n/gm, "")
             .replaceAll(
                 "PRODUCT_BUNDLE_IDENTIFIER = com.xsolutiontech.prisme;",
                 `PRODUCT_BUNDLE_IDENTIFIER = ${identifier};`
@@ -569,6 +645,9 @@ async function handle_create_project(ctx: CommandContext) {
 
         // 3. Shared client & Tauri files
         configure_client_metadata(dest_path, metadata)
+
+        // 4. Minimal project README
+        write_starter_readme(dest_path, metadata, pkg_manager)
 
         // Git initialization
         if (should_git) {

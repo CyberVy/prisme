@@ -44,6 +44,18 @@ var Command = class {
   }
   option_configs = [];
   handler;
+  usage_args = "";
+  help_details = "";
+  /** Declare positional argument signature shown in help output (e.g. "<plan> <task_id>"). */
+  usage(args_signature) {
+    this.usage_args = args_signature.trim();
+    return this;
+  }
+  /** Append extra details (e.g. JSON payload schema or rules) to command help output. */
+  details(text) {
+    this.help_details = text.trim();
+    return this;
+  }
   /** Register one option for this command; description is used by built-in help output. */
   option(option_declaration, option_declaration_config = {}) {
     this.option_configs.push(parse_option_declaration(option_declaration, option_declaration_config));
@@ -57,6 +69,12 @@ var Command = class {
   get options() {
     return this.option_configs;
   }
+  get args_signature() {
+    return this.usage_args;
+  }
+  get details_text() {
+    return this.help_details;
+  }
   async execute(ctx) {
     if (!this.handler) {
       throw new Error(`No action registered for command "${this.name}"`);
@@ -65,6 +83,9 @@ var Command = class {
   }
 };
 var CLI = class {
+  constructor(program = "") {
+    this.program = program;
+  }
   commands = /* @__PURE__ */ new Map();
   /** Register a command by unique name; its description is shown in built-in help. */
   command(name, description = "") {
@@ -149,26 +170,36 @@ var CLI = class {
     const option_lines = rows.length === 0 ? ["  (none)"] : rows.map(
       (row) => row.description ? `  ${row.label.padEnd(label_width)}  ${row.description}` : `  ${row.label}`
     );
-    const lines = [`Usage: ${command.name} [options] [args]`];
+    const prefix = this.program ? `${this.program} ` : "";
+    const args_part = command.args_signature ? ` ${command.args_signature}` : " [args]";
+    const lines = [`Usage: ${prefix}${command.name} [options]${args_part}`];
     if (command.description) {
       lines.push("", command.description);
     }
     lines.push("", "Options:", ...option_lines);
+    if (command.details_text) {
+      lines.push("", command.details_text);
+    }
     return lines.join("\n");
   }
   build_cli_help() {
     const commands = Array.from(this.commands.values());
-    const name_width = commands.reduce((max, command) => Math.max(max, command.name.length), 0);
-    const command_lines = commands.map(
-      (command) => command.description ? `  ${command.name.padEnd(name_width)}  ${command.description}` : `  ${command.name}`
+    const labels = commands.map(
+      (command) => command.args_signature ? `${command.name} ${command.args_signature}` : command.name
     );
+    const name_width = labels.reduce((max, label) => Math.max(max, label.length), 0);
+    const command_lines = commands.map((command, index) => {
+      const label = labels[index] ?? command.name;
+      return command.description ? `  ${label.padEnd(name_width)}  ${command.description}` : `  ${label}`;
+    });
+    const prefix = this.program ? `${this.program} ` : "";
     return [
-      "Usage: <command> [options] [args]",
+      `Usage: ${prefix}<command> [options] [args]`,
       "",
       "Commands:",
       ...command_lines,
       "",
-      'Run "<command> --help" for command details.'
+      `Run "${prefix}<command> -h" for command details.`
     ].join("\n");
   }
   parse_args(tokens, option_configs) {
@@ -259,19 +290,32 @@ if (!fs.existsSync(path.join(source_root, "package.json"))) {
 var IGNORED_EXACT_OR_DIR = [
   "node_modules",
   "dist",
+  "build",
+  "coverage",
   ".debug",
+  ".agent",
+  ".compile",
+  "certificates",
+  "buildServer.json",
   "target",
   "src-tauri/target",
   "src-tauri/gen/schemas",
   "src-tauri/gen/apple/build",
   "src-tauri/gen/apple/Externals",
+  "src-tauri/gen/apple/app.xcodeproj/project.xcworkspace/xcshareddata/swiftpm",
   ".git",
   ".idea",
   "tsconfig.tsbuildinfo",
   "frontend/tsconfig.tsbuildinfo",
   "draft",
   "cli/index.ts",
-  "cli/dist"
+  "cli/dist",
+  "LICENSE",
+  "README.md",
+  "frontend/blocks/landing",
+  "frontend/blocks/showcase",
+  "frontend/blocks/LaunchAnimation.tsx",
+  "frontend/core/controllers/showcase_controller.ts"
 ];
 var IGNORED_DIR_NAMES = /* @__PURE__ */ new Set(["xcuserdata", ".idea"]);
 var IGNORED_FILE_NAMES = /* @__PURE__ */ new Set([".DS_Store", "Thumbs.db"]);
@@ -328,7 +372,13 @@ var ATTACH_COPY_FILES = [
 ];
 var ATTACH_OPTIONAL_FILES = ["Cargo.toml", "AGENTS.md"];
 var ATTACH_GITIGNORE_ENTRIES = ["/dist/", "/target/", "/.debug", "*.tsbuildinfo"];
-var IGNORED_RELATIVE_PATTERNS = [/^\.github\/workflows\/prisme-[^/]+\.ya?ml$/];
+var IGNORED_RELATIVE_PATTERNS = [
+  /^\.github\/workflows\/prisme-[^/]+\.ya?ml$/,
+  /^\.env(?:\..+)?$/,
+  /\.pem$/,
+  /(?:^|\/)(?:npm|yarn|pnpm)-debug\.log.*$/,
+  /(?:^|\/)yarn-error\.log.*$/
+];
 function create_copy_filter(base_root, ignored_exact_or_dir) {
   return (src) => {
     const file_name = path.basename(src);
@@ -401,6 +451,66 @@ function run_dependency_install(dest_path, pkg_manager) {
     console.log(`[prisme] Warning: Failed to install dependencies via ${pkg_manager}.`);
   }
 }
+function escape_html(value) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+function write_starter_frontend(dest_path, metadata) {
+  const app_tsx_path = path.join(dest_path, "frontend/blocks/App.tsx");
+  if (fs.existsSync(path.dirname(app_tsx_path))) {
+    const app_tsx = [
+      'import "./globals.css"',
+      'import { Text } from "@/components"',
+      "",
+      `const APP_TITLE = ${JSON.stringify(metadata.title)}`,
+      `const APP_DESCRIPTION = ${JSON.stringify(metadata.description)}`,
+      "",
+      "export function App() {",
+      "    return (",
+      '        <main className="flex min-h-screen flex-col items-center justify-center gap-2 bg-background px-6 text-center">',
+      '            <Text as="h1" variant="title">',
+      "                {APP_TITLE}",
+      "            </Text>",
+      '            <Text as="p" variant="callout" tone="secondary">',
+      "                {APP_DESCRIPTION}",
+      "            </Text>",
+      "        </main>",
+      "    )",
+      "}",
+      ""
+    ].join("\n");
+    fs.writeFileSync(app_tsx_path, app_tsx, "utf-8");
+  }
+  const controllers_index_path = path.join(dest_path, "frontend/core/controllers/index.ts");
+  if (fs.existsSync(path.dirname(controllers_index_path))) {
+    fs.writeFileSync(controllers_index_path, "export {}\n", "utf-8");
+  }
+}
+function write_starter_readme(dest_path, metadata, pkg_manager) {
+  const readme_path = path.join(dest_path, "README.md");
+  const readme = [
+    `# ${metadata.title}`,
+    "",
+    metadata.description,
+    "",
+    "## Development",
+    "",
+    "```bash",
+    `${pkg_manager} install`,
+    `${pkg_manager} run dev`,
+    `${pkg_manager} run check`,
+    `${pkg_manager} run build`,
+    "```",
+    "",
+    "## Native (Tauri)",
+    "",
+    "```bash",
+    `${pkg_manager} run tauri dev`,
+    `${pkg_manager} run tauri build`,
+    "```",
+    ""
+  ].join("\n");
+  fs.writeFileSync(readme_path, readme, "utf-8");
+}
 function configure_client_metadata(dest_path, metadata) {
   const { title, identifier, description, port } = metadata;
   const manifest_path = path.join(dest_path, "public/manifest.json");
@@ -447,28 +557,22 @@ function configure_client_metadata(dest_path, metadata) {
   }
   const index_html_path = path.join(dest_path, "frontend/app/index.html");
   if (fs.existsSync(index_html_path)) {
+    const escaped_title = escape_html(title);
+    const escaped_description = escape_html(description);
     let html_content = fs.readFileSync(index_html_path, "utf-8");
-    html_content = html_content.replace(/<title>.*?<\/title>/, `<title>${title}</title>`).replace(
+    html_content = html_content.replace(/<title>.*?<\/title>/, `<title>${escaped_title}</title>`).replace(
       /<meta name="description" content=".*?" \/>/,
-      `<meta name="description" content="${description}" />`
-    ).replace(/<meta property="og:title" content=".*?" \/>/, `<meta property="og:title" content="${title}" />`).replace(
+      `<meta name="description" content="${escaped_description}" />`
+    ).replace(
+      /<meta property="og:title" content=".*?" \/>/,
+      `<meta property="og:title" content="${escaped_title}" />`
+    ).replace(
       /<meta property="og:description" content=".*?" \/>/,
-      `<meta property="og:description" content="${description}" />`
+      `<meta property="og:description" content="${escaped_description}" />`
     );
     fs.writeFileSync(index_html_path, html_content, "utf-8");
   }
-  const native_index_html_path = path.join(dest_path, "frontend/app/native_entry/index.html");
-  if (fs.existsSync(native_index_html_path)) {
-    let native_html = fs.readFileSync(native_index_html_path, "utf-8");
-    native_html = native_html.replace(/<title>.*?<\/title>/, `<title>${title}</title>`);
-    fs.writeFileSync(native_index_html_path, native_html, "utf-8");
-  }
-  const app_tsx_path = path.join(dest_path, "frontend/app/App.tsx");
-  if (fs.existsSync(app_tsx_path)) {
-    let app_content = fs.readFileSync(app_tsx_path, "utf-8");
-    app_content = app_content.replace(/Hello from Prisme!/g, `Hello from ${title}!`);
-    fs.writeFileSync(app_tsx_path, app_content, "utf-8");
-  }
+  write_starter_frontend(dest_path, metadata);
   const project_yml_path = path.join(dest_path, "src-tauri/gen/apple/project.yml");
   if (fs.existsSync(project_yml_path)) {
     let yml_content = fs.readFileSync(project_yml_path, "utf-8");
@@ -478,7 +582,7 @@ function configure_client_metadata(dest_path, metadata) {
   const pbxproj_path = path.join(dest_path, "src-tauri/gen/apple/app.xcodeproj/project.pbxproj");
   if (fs.existsSync(pbxproj_path)) {
     let pbx_content = fs.readFileSync(pbxproj_path, "utf-8");
-    pbx_content = pbx_content.replaceAll(
+    pbx_content = pbx_content.replace(/^[ \t]*DEVELOPMENT_TEAM = .*;\r?\n/gm, "").replaceAll(
       "PRODUCT_BUNDLE_IDENTIFIER = com.xsolutiontech.prisme;",
       `PRODUCT_BUNDLE_IDENTIFIER = ${identifier};`
     ).replaceAll("PRODUCT_NAME = Prisme;", `PRODUCT_NAME = ${title};`).replaceAll("Prisme.app", `${title}.app`);
@@ -698,6 +802,7 @@ async function handle_create_project(ctx) {
       fs.writeFileSync(lock_path, JSON.stringify(lock, null, 2) + "\n", "utf-8");
     }
     configure_client_metadata(dest_path, metadata);
+    write_starter_readme(dest_path, metadata, pkg_manager);
     if (should_git) {
       try {
         execSync("git init", { cwd: dest_path, stdio: "ignore" });
